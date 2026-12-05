@@ -76,3 +76,7 @@ python paket-mac.py <electron darwin zip klasörü>   # macOS paketleri ve Windo
 ## Uyarı
 
 Bu araç ön hesaplama içindir. Ölçüt metinlerinin açık olmadığı yerlerde yapılan yorumlar uygulamadaki "Hesaplama varsayımları" bölümünde yazılıdır. Resmî değerlendirmede ilgili komisyon, jüri ve ÜAK kararı esastır.
+
+## Lisans
+
+Kod [MIT lisansı](LICENSE) ile sunulur. Depodaki ölçüt belgeleri (PDF) ilgili kurumlara aittir; `pdf-lib` kendi MIT lisansıyla dağıtılır.
