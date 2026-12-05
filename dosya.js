@@ -15,7 +15,7 @@
     ['dil', 'Yabancı dil belgesi', true, 'En az 55 puan (YDS, YÖKDİL, KPDS, ÜDS) ya da eşdeğeri. ÖSYM kaynaklı sonuçlar sistemden gelir; uluslararası sınav belgelerinin aslı ayrıca ÜAK’a gönderilir (TOEFL iBT, PTE Academic, Oxford ve Linguaskill hariç).'],
     ['diger', 'Diğer belgeler', false, 'Varsa: başka alandan alınmış doçentliğe ait özgeçmiş ve eserler listesi, 50 MB’tan büyük eserler için dilekçe, doğrudan / bütünleşik doktora belgesi, başlıca yazarlık ve danışmanlık kanıtları.'],
   ];
-  const ui = { msg: '', err: false, busy: false, url: '', info: '', name: '' };
+  const ui = { msg: '', err: false, busy: false, url: '', info: '', name: '', amsg: '', err2: false };
   const st = () => APP.state.settings;
   const files = id => APP.fileIdx[id] || [];
   const isPdf = f => /\.pdf$/i.test(f.name), isImg = f => /\.(jpe?g|png)$/i.test(f.name);
@@ -53,7 +53,7 @@
     let h = `<div class="sec-h"><div><div class="eyebrow">ÜAK Doçentlik · Başvuru</div><h1><span class="k">▤</span>Dosya hazırlama</h1></div>
       <div class="sec-t"><b>${hazir} / ${all.length}</b><span>eserin belgesi ekli</span></div></div>
       <div class="uyari"><b>Sorumluluk reddi</b><p>${esc(RED)}</p></div>
-      <p class="note">ÜAK başvurusunda belgeler ve eserler DBS’ye tek tek yüklenir; ÜAK tek parça bir dosya biçimi tanımlamaz. Bu ekran, belgelerinizi başvuru kılavuzundaki sıraya koymanız, eksikleri görmeniz ve kapak, içindekiler, puan çizelgesi ile birlikte tek bir PDF olarak arşivlemeniz içindir.</p>
+      <p class="note">ÜAK başvurusunda eserler DBS’ye tek tek yüklenir: her eser için tek bir dosya istenir, o esere ait birkaç belge künyesiyle birlikte tek PDF’te toplanır. Bu ekranda her esere belgelerini ekleyin; “Künyeli PDF” o eserin künye sayfasını ve belgelerini sırayla tek dosyada birleştirir. Hepsini bir kerede almak için aşağıdaki “Çıktı” bölümünü kullanın.</p>
       <section class="card"><h2>Kapak bilgileri</h2><div class="row">
         <label class="fld"><span>Aday</span><input type="text" value="${esc(USER.name)}" disabled></label>
         <label class="fld"><span>Başvurulan bilim alanı</span><input type="text" data-set="bilimAlani" value="${esc(s.bilimAlani)}" placeholder="örn. Malzeme ve Metalurji Mühendisliği"></label>
@@ -65,16 +65,17 @@
     if (!G.length) h += '<p class="empty">Henüz kayıt yok. Soldaki maddelerden eserlerinizi ekleyin; her kaydın belgesini burada ya da kendi maddesinde yükleyebilirsiniz.</p>';
     for (const g of G) {
       h += `<div class="dsec"><b>${g.s.id}. ${esc(g.s.title)}</b><span>${fmt(A.sec[g.s.id].pts)} puan${A.sec[g.s.id].capped ? ' (tavan uygulandı)' : ''}</span></div><div class="dlist">` +
-        g.list.map(e => { const c = APP.calcEntry(e); return dosyaSatiri(e.id, e.c === K.imp.unset ? '1.?' : ITEM[e.c].code, baslik(e), esc([e.j, APP.tarih(e.dt, e.dp), fmt(c.pts) + ' puan', c.pre ? 'unvan öncesi' : ''].filter(Boolean).join(' · ')), ''); }).join('') + '</div>';
+        g.list.map(e => { const c = APP.calcEntry(e); return dosyaSatiri(e.id, e.c === K.imp.unset ? '1.?' : ITEM[e.c].code, baslik(e), esc([e.j, APP.tarih(e.dt, e.dp), fmt(c.pts) + ' puan', c.pre ? 'unvan öncesi' : ''].filter(Boolean).join(' · ')), '<button class="btn sm" data-dosya="tek" title="Künye sayfası ve ekli belgeler tek PDF olarak hazırlanır">Künyeli PDF</button>'); }).join('') + '</div>';
     }
-    h += `</section>
+    h += '</section>' + atifHTML() + `
       <section class="card"><h2>Çıktı</h2>
-        <p class="hint" style="margin:0 0 10px">Sıra: kapak, içindekiler, asgari şartlar özeti, puan dökümü, genel belgeler, ardından madde sırasıyla eserler. Yalnızca PDF, JPG ve PNG belgeler dosyaya katılır.</p>
         <label class="chk"><input type="checkbox" data-set="dosyaOnay" ${s.dosyaOnay ? 'checked' : ''}><span>Sorumluluk reddini okudum. Dosyaları ve içeriklerini kontrol etmenin benim sorumluluğumda olduğunu, bu aracın çıktısı nedeniyle hiçbir mesuliyet kabul edilmediğini kabul ediyorum.</span></label>
-        <div class="acts" style="margin-top:12px"><button class="btn pri" data-dosya="pdf" ${s.dosyaOnay && !ui.busy ? '' : 'disabled'}>Başvuru dosyasını PDF olarak oluştur</button>
+        <div class="acts" style="margin-top:12px"><button class="btn pri" data-dosya="zip" ${s.dosyaOnay && !ui.busy && all.length ? '' : 'disabled'}>Her eser için künyeli ayrı PDF (zip)</button>
+        <button class="btn" data-dosya="pdf" ${s.dosyaOnay && !ui.busy ? '' : 'disabled'}>Tümü tek PDF (arşiv)</button>
         <button class="btn" data-dosya="cizelge" ${s.dosyaOnay && !ui.busy ? '' : 'disabled'}>Yalnızca kapak ve çizelgeler</button></div>
+        <p class="hint" style="margin:10px 0 0">Zip: DBS’ye yüklemek üzere her eser ayrı dosyada (künye + belgeleri), genel belgeler ve puan çizelgesi ayrı klasörlerde. Arşiv: kapak, içindekiler, asgari şartlar özeti, puan dökümü, genel belgeler ve künyeleriyle tüm eserler tek dosyada. Yalnızca PDF, JPG ve PNG belgeler katılır.</p>
         <div class="status${ui.err ? ' err' : ''}" data-dstatus>${esc(ui.msg)}</div>
-        ${ui.url ? `<div class="dsonuc"><b>${esc(ui.name)}</b><span>${esc(ui.info)}</span><a class="btn pri sm" href="${ui.url}" download="${esc(ui.name)}">İndir</a><button class="btn sm" data-dosya="ac">Aç</button></div>` : ''}
+        ${ui.url ? `<div class="dsonuc"><b>${esc(ui.name)}</b><span>${esc(ui.info)}</span><a class="btn pri sm" href="${ui.url}" download="${esc(ui.name)}">İndir</a>${/\.pdf$/.test(ui.name) ? '<button class="btn sm" data-dosya="ac">Aç</button>' : ''}</div>` : ''}
       </section>
       <section class="card notes"><h2>Başvuru kılavuzundan hatırlatmalar</h2><ul>
         <li>Başvuru için lisanstan sonra doktora ya da tıpta / diş hekimliğinde / eczacılıkta / veteriner hekimlikte uzmanlık unvanı, en az 55 yabancı dil puanı ve temel alan tablosundaki asgari şartlar aranır: en az 100 puan, bunun en az 90’ı doktora sonrası çalışmalardan.</li>
@@ -229,100 +230,294 @@
     return k.pages;
   }
 
+  /* ---------- eser künyesi ---------- */
+  const ROLT = ['Aday başlıca yazar', 'Başlıca yazar başka biri', 'Başlıca yazar belirtilmemiş (eşit paylaşım)'];
+  const kod = e => e.c === K.imp.unset ? '1.?' : ITEM[e.c].code;
+  const atifKunye = x => [x.a, x.t, [x.j, x.y].filter(Boolean).join(', '), x.doi ? 'DOI: ' + x.doi : ''].filter(Boolean).join('. ');
+  function kunye(e, docs) {
+    const k = Kagit(), it = ITEM[e.c], c = APP.calcEntry(e), sc = APP.SEC[it.sec], D = APP.doc();
+    H1(k, 'Eser Künyesi');
+    k.text(`${USER.name} · ÜAK Doçentlik Başvurusu · ${K.alan} Temel Alanı`, { size: 18, color: '#555', gap: 16 });
+    const R = (a, b) => { if (b !== '' && b != null) k.row([{ t: a, w: 300, color: '#555' }, { t: String(b), w: CW - 300, bold: true }], { size: 18 }); };
+    R('Madde', `${sc.id}. ${sc.title}`);
+    R('Tür', `${kod(e)} — ${it.t}`);
+    R(it.share === 'art' ? 'Başlık' : 'Açıklama', e.d);
+    R('Dergi', e.j);
+    R('Tarih', APP.tarih(e.dt, e.dp));
+    R('DOI', e.doi);
+    if (it.share) { R('Yazar / kişi sayısı', c.n); if (it.share === 'art' && c.n > 1) R('Başlıca yazar', ROLT[e.rol || 0]); }
+    else if (num(e.q ?? 1) !== 1) R(it.u ? it.u[0].toLocaleUpperCase('tr') + it.u.slice(1) + ' sayısı' : 'Adet', num(e.q));
+    if (D && e.dt) R('Unvana göre', `${capRef()} tarihinden (${D.tx}) ${c.pre ? 'önce' : 'sonra'}`);
+    R('Hesaplanan puan', fmt(c.pts) + (sc.cap ? ` (bu maddeden en fazla ${sc.cap} puan sayılır)` : ''));
+    const src = e.src && APP.state.entries.find(x => x.id === e.src), cl = src && src.cit ? src.cit.list.filter(x => x.k === e.c) : [];
+    if (src) {
+      k.space(22); k.text('Atıf alan yayın', { size: 21, bold: true, gap: 6 });
+      k.text([src.d, [src.j, APP.tarih(src.dt, src.dp)].filter(Boolean).join(', '), src.doi ? 'DOI: ' + src.doi : ''].filter(Boolean).join('. '), { size: 17, gap: 16 });
+      k.text(`Atıf yapan yayınlar (${cl.length})`, { size: 21, bold: true, gap: 8 });
+      k.row([{ t: 'No', w: 70 }, { t: 'Atıf yapan yayın', w: CW - 70 }], { bold: true, fill: '#eef1f5', size: 16 });
+      cl.forEach((x, i) => k.row([{ t: String(i + 1), w: 70 }, { t: atifKunye(x), w: CW - 70 }], { size: 15 }));
+      k.space(12);
+      k.text('Her atıf için, atıf yapan yayının ilk sayfası, atıfın geçtiği sayfa ve kaynakça sayfası bu künyenin arkasına yukarıdaki sırayla eklenmelidir. Liste OpenAlex kayıtlarından derlenmiştir; dergilerin endeks kapsamı ve atıfların doğruluğu aday tarafından kontrol edilmelidir.', { size: 15, color: '#555' });
+    }
+    k.space(22); k.text('Ekli belgeler', { size: 21, bold: true, gap: 8 });
+    if (!docs.length) k.text('Bu eser için belge eklenmedi.', { size: 17, color: '#a32020' });
+    docs.forEach((d, i) => k.row([{ t: String(i + 1), w: 70 }, { t: d.f.name, w: CW - 250 }, { t: `${d.n} sayfa`, w: 180, align: 'right' }], { size: 16 }));
+    return k.pages;
+  }
+
   /* ---------- PDF üretimi ---------- */
   const durum = (m, err) => { ui.msg = m; ui.err = !!err; const el = document.querySelector('[data-dstatus]'); if (el) { el.textContent = m; el.classList.toggle('err', !!err); } };
   const png = c => new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), 'image/png'));
-  async function uret(belgeli) {
-    const PL = window.PDFLib;
-    if (!PL) return durum('PDF kitaplığı yüklenemedi.', true);
-    ui.busy = true; APP.render();
-    try {
-      const A = APP.calcAll(), hatalar = [];
-      // 1) Belgeler okunur: sayfa sayıları içindekiler için gerekir
-      const oku = async id => {
-        const out = [];
-        for (const f of belgeli ? files(id) : []) {
-          durum(`Okunuyor: ${f.name}`);
-          const rec = await APP.idbGet(f.id); if (!rec) continue;
-          try {
-            const buf = await rec.blob.arrayBuffer();
-            if (isPdf(f)) { const d = await PL.PDFDocument.load(buf, { ignoreEncryption: true }); out.push({ f, pdf: d, n: d.getPageCount() }); }
-            else if (isImg(f)) out.push({ f, img: buf, png: /\.png$/i.test(f.name), n: 1 });
-            else hatalar.push(`${f.name}: PDF ya da görüntü değil`);
-          } catch (e) { hatalar.push(`${f.name}: okunamadı (bozuk ya da şifreli olabilir)`); }
-        }
-        return out;
-      };
-      const parts = []; // { t, lvl, pages?:[canvas], docs?:[…] }
-      const genel = [];
-      for (const [k2, ad] of SLOTS) { const d = await oku(APP.dosyaKey(USER, k2)); if (d.length) genel.push({ ad, d }); }
-      const eser = [];
-      for (const g of gruplar()) {
-        const list = [];
-        for (const e of g.list) list.push({ e, d: await oku(e.id) });
-        eser.push({ g, list });
+  const A4 = [595.28, 841.89];
+  const slug = s => APP.fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Bir kaydın (ya da genel belge yuvasının) ekli belgelerini okur
+  async function oku(id, hatalar) {
+    const PL = window.PDFLib, out = [];
+    for (const f of files(id)) {
+      durum(`Okunuyor: ${f.name}`);
+      const rec = await APP.idbGet(f.id); if (!rec) continue;
+      try {
+        const buf = await rec.blob.arrayBuffer();
+        if (isPdf(f)) { const d = await PL.PDFDocument.load(buf, { ignoreEncryption: true }); out.push({ f, pdf: d, n: d.getPageCount() }); }
+        else if (isImg(f)) out.push({ f, img: buf, png: /\.png$/i.test(f.name), n: 1 });
+        else hatalar.push(`${f.name}: PDF ya da görüntü değil`);
+      } catch (e) { hatalar.push(`${f.name}: okunamadı (bozuk ya da şifreli olabilir)`); }
+    }
+    return out;
+  }
+  const tuval = async (out, c) => { const im = await out.embedPng(await png(c)); out.addPage(A4).drawImage(im, { x: 0, y: 0, width: A4[0], height: A4[1] }); };
+  async function ekle(out, docs) {
+    for (const d of docs) {
+      if (d.pdf) (await out.copyPages(d.pdf, d.pdf.getPageIndices())).forEach(pg => out.addPage(pg));
+      else {
+        const im = d.png ? await out.embedPng(d.img) : await out.embedJpg(d.img), sc = Math.min((A4[0] - 60) / im.width, (A4[1] - 60) / im.height, 1);
+        out.addPage(A4).drawImage(im, { x: (A4[0] - im.width * sc) / 2, y: (A4[1] - im.height * sc) / 2, width: im.width * sc, height: im.height * sc });
       }
-      durum('Sayfalar hazırlanıyor…');
-      parts.push({ t: 'Asgari başvuru şartları ve puan özeti', lvl: 0, pages: sartlar(A, hatalar) });
-      parts.push({ t: 'Puan dökümü', lvl: 0, pages: dokum(A) });
-      if (genel.length) {
-        parts.push({ t: 'Genel belgeler', lvl: 0, pages: ayrac('Bölüm', 'Genel Belgeler', genel.map((x, i) => `${i + 1}. ${x.ad} — ${x.d.length} belge`)) });
-        genel.forEach(x => parts.push({ t: x.ad, lvl: 1, docs: x.d }));
-      }
-      for (const { g, list } of eser) {
-        if (!list.some(x => x.d.length)) continue;
-        parts.push({ t: `${g.s.id}. ${g.s.title}`, lvl: 0, pages: ayrac(`Madde ${g.s.id}`, g.s.title, list.map((x, i) => `${i + 1}. ${ITEM[x.e.c].code} — ${baslik(x.e)}${x.d.length ? '' : ' (belge eklenmedi)'}`)) });
-        list.forEach(x => { if (x.d.length) parts.push({ t: `${ITEM[x.e.c].code} — ${baslik(x.e)}`, lvl: 1, docs: x.d }); });
-      }
-      // 2) Sayfa numaraları
-      const nToc = icindekiler(parts.map(x => ({ t: x.t, lvl: x.lvl, p: 0 }))).length; // önce sayfa sayısı için boş çizim
-      let p = 1 + nToc + 1;
-      const lines = parts.map(x => { const l = { t: x.t, lvl: x.lvl, p }; p += x.pages ? x.pages.length : x.docs.reduce((a, d) => a + d.n, 0); return l; });
-      let toc = icindekiler(lines);
-      while (toc.length < nToc) toc.push(Kagit().pages[0]);
-      // 3) Birleştirme
-      const out = await PL.PDFDocument.create(), A4 = [595.28, 841.89];
-      out.setTitle(`Doçentlik Başvuru Dosyası — ${USER.name}`); out.setAuthor(USER.name); out.setCreator('Atama Puanı');
-      const tuval = async c => { const im = await out.embedPng(await png(c)); out.addPage(A4).drawImage(im, { x: 0, y: 0, width: A4[0], height: A4[1] }); };
-      for (const c of kapak().slice(0, 1)) await tuval(c);
-      for (const c of toc.slice(0, nToc)) await tuval(c);
-      for (const x of parts) {
-        if (x.pages) { for (const c of x.pages) await tuval(c); continue; }
-        for (const d of x.docs) {
-          durum(`Ekleniyor: ${d.f.name}`);
-          if (d.pdf) (await out.copyPages(d.pdf, d.pdf.getPageIndices())).forEach(pg => out.addPage(pg));
-          else {
-            const im = d.png ? await out.embedPng(d.img) : await out.embedJpg(d.img), sc = Math.min((A4[0] - 60) / im.width, (A4[1] - 60) / im.height, 1);
-            out.addPage(A4).drawImage(im, { x: (A4[0] - im.width * sc) / 2, y: (A4[1] - im.height * sc) / 2, width: im.width * sc, height: im.height * sc });
-          }
-        }
-      }
-      // Tuvalde çizilen sayfalara (içindekilerle eşleşsin diye) sayfa numarası basılır; yüklenen belgelere dokunulmaz.
-      const font = await out.embedFont(PL.StandardFonts.Helvetica), total = out.getPageCount();
-      let i = 1 + nToc;
-      for (const x of parts) {
-        if (x.pages) x.pages.forEach((_, j) => { const pg = out.getPage(i + j), tx = `${i + j + 1} / ${total}`; pg.drawText(tx, { x: (A4[0] - font.widthOfTextAtSize(tx, 8)) / 2, y: 24, size: 8, font, color: PL.rgb(.45, .45, .45) }); });
-        i += x.pages ? x.pages.length : x.docs.reduce((a, d) => a + d.n, 0);
-      }
-      durum('Dosya yazılıyor…');
-      const bytes = await out.save();
-      if (ui.url) URL.revokeObjectURL(ui.url);
-      ui.url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      ui.name = `docentlik-dosyasi-${APP.fold(USER.name).replace(/[^a-z0-9]+/g, '-') || 'aday'}-${APP.today()}.pdf`;
-      ui.info = `${total} sayfa · ${APP.fsize(bytes.length)}` + (hatalar.length ? ` · ${hatalar.length} belge katılamadı` : '');
-      ui.busy = false;
-      durum(hatalar.length ? `Dosya hazır; ${hatalar.length} belge katılamadı: ${hatalar.join('; ')}` : 'Dosya hazır. İndirmeden önce her sayfayı kontrol edin.', hatalar.length > 0);
-      APP.render();
-    } catch (e) {
-      ui.busy = false; durum('Dosya oluşturulamadı: ' + (e && e.message ? e.message : e), true); APP.render();
     }
   }
+  const yeniPdf = baslik2 => window.PDFLib.PDFDocument.create().then(d => { d.setTitle(baslik2); d.setAuthor(USER.name); d.setCreator('Atama Puanı'); return d; });
+  // Tek eser: künye sayfası + ekli belgeler → tek PDF
+  async function eserPdf(e, hatalar) {
+    const docs = await oku(e.id, hatalar), out = await yeniPdf(`${kod(e)} — ${baslik(e)}`);
+    for (const c of kunye(e, docs)) await tuval(out, c);
+    await ekle(out, docs);
+    return { bytes: await out.save(), n: out.getPageCount() };
+  }
+  const eserAd = (e, i) => `${String(i + 1).padStart(2, '0')}_${slug(kod(e)) || 'eser'}_${slug(baslik(e)).slice(0, 48) || 'eser'}.pdf`;
+  const sirali = () => gruplar().flatMap(g => g.list);
+  function sonuc(blob, name, info, hatalar) {
+    if (ui.url) URL.revokeObjectURL(ui.url);
+    ui.url = URL.createObjectURL(blob); ui.name = name;
+    ui.info = info + (hatalar.length ? ` · ${hatalar.length} belge katılamadı` : '');
+    ui.busy = false;
+    durum(hatalar.length ? `Dosya hazır; ${hatalar.length} belge katılamadı: ${hatalar.join('; ')}` : 'Dosya hazır. Yüklemeden önce her sayfayı kontrol edin.', hatalar.length > 0);
+    APP.render();
+  }
+  async function calis(fn) {
+    if (!window.PDFLib) return durum('PDF kitaplığı yüklenemedi.', true);
+    if (ui.busy) return;
+    ui.busy = true; APP.render();
+    try { await fn(); } catch (e) { ui.busy = false; durum('Dosya oluşturulamadı: ' + (e && e.message ? e.message : e), true); APP.render(); }
+  }
+  const kimlik = () => slug(USER.name) || 'aday';
+  // a) Bir eserin künyeli PDF'i
+  const tekEser = id => calis(async () => {
+    const all = sirali(), e = all.find(x => x.id === id), hatalar = []; if (!e) throw new Error('kayıt bulunamadı');
+    const r = await eserPdf(e, hatalar);
+    sonuc(new Blob([r.bytes], { type: 'application/pdf' }), eserAd(e, all.indexOf(e)), `${r.n} sayfa · ${APP.fsize(r.bytes.length)}`, hatalar);
+  });
+  // b) Her eser ayrı PDF, hepsi tek zip içinde (DBS'ye eser eser yüklemek için)
+  const hepsiZip = () => calis(async () => {
+    const A = APP.calcAll(), hatalar = [], out = [], all = sirali();
+    for (let i = 0; i < all.length; i++) {
+      durum(`Hazırlanıyor (${i + 1} / ${all.length}): ${baslik(all[i])}`);
+      const r = await eserPdf(all[i], hatalar);
+      if (r.bytes.length > MB50) hatalar.push(`${eserAd(all[i], i)}: 50 MB sınırını aşıyor`);
+      out.push({ name: 'eserler/' + eserAd(all[i], i), data: r.bytes });
+    }
+    let g = 0;
+    for (const [k2, ad] of SLOTS) {
+      const docs = await oku(APP.dosyaKey(USER, k2), hatalar); g++;
+      if (!docs.length) continue;
+      const d = await yeniPdf(ad); await ekle(d, docs);
+      out.push({ name: `genel/${g}_${slug(ad)}.pdf`, data: await d.save() });
+    }
+    const cz = await yeniPdf(`Puan çizelgesi — ${USER.name}`);
+    for (const c of [...kapak().slice(0, 1), ...sartlar(A, hatalar), ...dokum(A)]) await tuval(cz, c);
+    out.unshift({ name: 'puan-cizelgesi.pdf', data: await cz.save() });
+    durum('Zip yazılıyor…');
+    const blob = zip(out);
+    sonuc(blob, `docentlik-eserler-${kimlik()}-${APP.today()}.zip`, `${out.length} dosya · ${APP.fsize(blob.size)}`, hatalar);
+  });
+  // c) Tümü tek PDF (arşiv): kapak, içindekiler, çizelgeler, genel belgeler, künyeleriyle eserler
+  const arsiv = belgeli => calis(async () => {
+    const A = APP.calcAll(), hatalar = [], parts = []; // { t, lvl, pages?:[tuval], docs?:[…] }
+    const genel = [];
+    if (belgeli) for (const [k2, ad] of SLOTS) { const d = await oku(APP.dosyaKey(USER, k2), hatalar); if (d.length) genel.push({ ad, d }); }
+    const eser = [];
+    if (belgeli) for (const g of gruplar()) {
+      const list = [];
+      for (const e of g.list) list.push({ e, d: await oku(e.id, hatalar) });
+      eser.push({ g, list });
+    }
+    durum('Sayfalar hazırlanıyor…');
+    parts.push({ t: 'Asgari başvuru şartları ve puan özeti', lvl: 0, pages: sartlar(A, hatalar) });
+    parts.push({ t: 'Puan dökümü', lvl: 0, pages: dokum(A) });
+    if (genel.length) {
+      parts.push({ t: 'Genel belgeler', lvl: 0, pages: ayrac('Bölüm', 'Genel Belgeler', genel.map((x, i) => `${i + 1}. ${x.ad} — ${x.d.length} belge`)) });
+      genel.forEach(x => parts.push({ t: x.ad, lvl: 1, docs: x.d }));
+    }
+    for (const { g, list } of eser) {
+      parts.push({ t: `${g.s.id}. ${g.s.title}`, lvl: 0, pages: ayrac(`Madde ${g.s.id}`, g.s.title, list.map((x, i) => `${i + 1}. ${kod(x.e)} — ${baslik(x.e)}${x.d.length ? '' : ' (belge eklenmedi)'}`)) });
+      list.forEach(x => parts.push({ t: `${kod(x.e)} — ${baslik(x.e)}`, lvl: 1, pages: kunye(x.e, x.d), docs: x.d }));
+    }
+    const say = x => (x.pages ? x.pages.length : 0) + (x.docs ? x.docs.reduce((a, d) => a + d.n, 0) : 0);
+    const nToc = icindekiler(parts.map(x => ({ t: x.t, lvl: x.lvl, p: 0 }))).length; // önce sayfa sayısı için boş çizim
+    let p = 1 + nToc + 1;
+    const toc = icindekiler(parts.map(x => { const l = { t: x.t, lvl: x.lvl, p }; p += say(x); return l; }));
+    const out = await yeniPdf(`Doçentlik Başvuru Dosyası — ${USER.name}`);
+    for (const c of kapak().slice(0, 1)) await tuval(out, c);
+    for (const c of toc.slice(0, nToc)) await tuval(out, c);
+    for (const x of parts) {
+      for (const c of x.pages || []) await tuval(out, c);
+      if (x.docs) { durum(`Ekleniyor: ${x.t}`); await ekle(out, x.docs); }
+    }
+    // Tuvalde çizilen sayfalara (içindekilerle eşleşsin diye) sayfa numarası basılır; yüklenen belgelere dokunulmaz.
+    const PL = window.PDFLib, font = await out.embedFont(PL.StandardFonts.Helvetica), total = out.getPageCount();
+    let i = 1 + nToc;
+    for (const x of parts) {
+      (x.pages || []).forEach((_, j) => { const pg = out.getPage(i + j), tx = `${i + j + 1} / ${total}`; pg.drawText(tx, { x: (A4[0] - font.widthOfTextAtSize(tx, 8)) / 2, y: 24, size: 8, font, color: PL.rgb(.45, .45, .45) }); });
+      i += say(x);
+    }
+    durum('Dosya yazılıyor…');
+    const bytes = await out.save();
+    sonuc(new Blob([bytes], { type: 'application/pdf' }), `docentlik-dosyasi-${kimlik()}-${APP.today()}.pdf`, `${total} sayfa · ${APP.fsize(bytes.length)}`, hatalar);
+  });
 
-  document.getElementById('main').addEventListener('click', ev => {
+  /* ---------- zip (sıkıştırmasız; PDF'ler zaten sıkışıktır) ---------- */
+  const CRC = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  })();
+  function zip(list) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    for (const f of list) {
+      const nm = enc.encode(f.name), crc = CRC(f.data), n = f.data.length, h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true); h.setUint16(26, nm.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      parts.push(h.buffer, nm, f.data); cen.push(c.buffer, nm); off += 30 + nm.length + n;
+    }
+    const cs = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, list.length, true); e.setUint16(10, list.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+  }
+
+  /* ---------- atıflar (OpenAlex) ----------
+     DOI'si olan her makale için atıf yapan yayınlar bulunur; aday her atfın türünü (5.a–5.d) doğrular.
+     Sayılan atıflar 5. maddeye, atıf alan yayın başına ve tür başına birer kayıt olarak yazılır (src = atıf alan yayın). */
+  const OA = 'https://api.openalex.org';
+  const oaKey = () => st().oaKey ? '&api_key=' + encodeURIComponent(st().oaKey) : '';
+  const cleanDoi = s => String(s || '').replace(/^https?:\/\/(dx\.)?doi\.org\//i, '').trim();
+  async function jget(url) { const r = await fetch(url); if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return r.json(); }
+  const ATIF = K.sections.find(s => s.id === '5').items;
+  const makaleler = () => APP.state.entries.filter(e => ITEM[e.c] && ITEM[e.c].share === 'art' && e.doi);
+  const soyad = () => APP.fold(st().surname).split(' ').filter(Boolean);
+  const benMi = a => {
+    const orcid = (st().orcid.match(/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/i) || [''])[0].toUpperCase(), ao = ((a.author && a.author.orcid) || '').replace('https://orcid.org/', '').toUpperCase();
+    if (orcid && ao) return orcid === ao;
+    const want = soyad(), t = APP.fold((a.author && a.author.display_name) || '').split(' ');
+    return want.length > 0 && want.every(w => t.includes(w));
+  };
+  // Atıf kayıtlarını (5. madde) atıf listeleriyle eşitler
+  function atifYaz() {
+    const S = APP.state;
+    for (const e of S.entries.filter(x => x.cit)) {
+      for (const it of ATIF) {
+        const n = e.cit.list.filter(x => x.k === it.c).length;
+        let x = S.entries.find(y => y.src === e.id && y.c === it.c);
+        if (!n) { if (x && !files(x.id).length) S.entries = S.entries.filter(y => y !== x); else if (x) x.q = 0; continue; }
+        if (!x) { x = APP.newEntry(it.c, { src: e.id }); S.entries.push(x); }
+        Object.assign(x, { d: 'Atıf alan yayın: ' + (e.d || e.doi), dt: e.dt, dp: e.dp, q: n });
+      }
+    }
+    // atıf alan yayını silinmiş kayıtlar bağımsız kayda döner
+    S.entries.forEach(x => { if (x.src && !S.entries.some(y => y.id === x.src)) delete x.src; });
+    APP.save();
+  }
+  async function atifBul() {
+    if (ui.busy) return;
+    const arts = makaleler();
+    if (!arts.length) return durumA('DOI’si girilmiş makale yok. Makalelerinizi “Makale aktar” ile ekleyin ya da DOI alanını doldurun.', true);
+    if (!soyad().length && !st().orcid) return durumA('Kendi atıflarınızın ayıklanabilmesi için önce “Makale aktar” ekranında soyadınızı ya da ORCID numaranızı girin.', true);
+    ui.busy = true; ui.err2 = false; let bulunan = 0, hata = 0;
+    try {
+      for (let i = 0; i < arts.length; i++) {
+        const e = arts[i];
+        durumA(`Atıflar aranıyor (${i + 1} / ${arts.length}): ${baslik(e)}`);
+        try {
+          const w = await jget(`${OA}/works/doi:${encodeURIComponent(cleanDoi(e.doi))}?select=id,cited_by_count${oaKey()}`);
+          const list = []; let cursor = '*';
+          for (let pg = 0; pg < 3 && cursor && w.cited_by_count; pg++) {
+            const j = await jget(`${OA}/works?filter=cites:${w.id.replace('https://openalex.org/', '')}&per-page=200&cursor=${encodeURIComponent(cursor)}&select=id,doi,title,publication_year,type,authorships,primary_location${oaKey()}`);
+            for (const c of j.results || []) {
+              const au = c.authorships || [], src = c.primary_location && c.primary_location.source, self = au.some(benMi);
+              const eski = e.cit && e.cit.list.find(x => x.id === c.id);
+              list.push({
+                id: c.id, t: String(c.title || '').slice(0, 220), j: (src && src.display_name) || '', y: c.publication_year || '', doi: cleanDoi(c.doi),
+                a: au.length ? ((au[0].author && au[0].author.display_name) || '') + (au.length > 1 ? ' vd.' : '') : '', self, tip: c.type || '',
+                k: eski ? eski.k : self ? '' : ['article', 'review'].includes(c.type) ? '5.a' : ['book', 'book-chapter'].includes(c.type) ? '5.d' : '',
+              });
+            }
+            cursor = (j.meta && j.meta.next_cursor) || ''; if (!(j.results || []).length) break;
+          }
+          e.cit = { t: APP.today(), list }; bulunan += list.length;
+        } catch (err) {
+          hata++;
+          if (err.status === 429) { durumA('OpenAlex günlük istek sınırına takıldı. Daha sonra yeniden deneyin ya da “Makale aktar → İsimle ara” sekmesinden ücretsiz API anahtarınızı girin.', true); break; }
+        }
+      }
+      atifYaz();
+      if (!ui.err2) durumA(`${arts.length} makale tarandı, ${bulunan} atıf bulundu${hata ? `; ${hata} makale OpenAlex’te bulunamadı` : ''}. Türleri kontrol edin: sayılan atıflar 5. maddeye yazıldı.`, false);
+    } finally { ui.busy = false; APP.render(); }
+  }
+  const durumA = (m, err) => { ui.amsg = m; ui.err2 = !!err; const el = document.querySelector('[data-astatus]'); if (el) { el.textContent = m; el.classList.toggle('err', !!err); } };
+  function atifHTML() {
+    const arts = makaleler(), tarali = APP.state.entries.filter(e => e.cit);
+    let h = `<section class="card"><div class="card-h"><h2>Atıflar <small>${tarali.reduce((a, e) => a + e.cit.list.filter(x => x.k).length, 0)} atıf sayılıyor</small></h2>
+      <div class="acts"><button class="btn pri sm" data-dosya="atif" ${ui.busy ? 'disabled' : ''}>${tarali.length ? 'Atıfları yeniden tara' : 'Atıfları otomatik bul'}</button></div></div>
+      <p class="hint" style="margin:0 0 8px">DOI’si girilmiş ${arts.length} makaleniz için atıf yapan yayınlar OpenAlex’ten alınır (sorgu bilgisayarınızdan doğrudan OpenAlex’e gider). Yazarları arasında bulunduğunuz yayınlar “kendi atfınız” olarak işaretlenir ve sayılmaz. Bir eserinize aynı yayında yapılan birden çok atıf tek atıftır. Her atfın türünü doğrulayın: derginin endeks kapsamı (SCIE, SSCI, AHCI, ESCI, Scopus, TR Dizin) otomatik belirlenemez, dergi makaleleri 5.a varsayılır. Sayılan atıflar 5. maddeye, künyesinde atıf çizelgesiyle birlikte yazılır; elle girdiğiniz atıf kayıtları varsa çift saymamak için silin.</p>
+      <div class="status${ui.err2 ? ' err' : ''}" data-astatus>${esc(ui.amsg || '')}</div>`;
+    for (const e of tarali) {
+      const L = e.cit.list, say = L.filter(x => x.k).length;
+      h += `<details class="acit"><summary><b>${esc(baslik(e))}</b><span>${L.length} atıf bulundu · ${say} sayılıyor · ${L.filter(x => x.self).length} kendi atfı · tarama ${esc(APP.tarih(e.cit.t, 'd'))}</span></summary>` +
+        (L.length ? L.map((x, i) => `<div class="arow${x.k ? '' : ' off'}"><select data-cit="${e.id}|${i}" aria-label="Atıf türü"><option value="">Sayma</option>${ATIF.map(it => `<option value="${it.c}"${x.k === it.c ? ' selected' : ''}>${esc(it.c + ' · ' + it.p + ' puan')}</option>`).join('')}</select>
+          <div><b>${esc(x.t || '(başlıksız)')}</b><small>${esc([x.a, x.j, x.y].filter(Boolean).join(' · '))}${x.doi ? ` · <a href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">DOI</a>` : ''}${x.self ? ' <span class="tag w">kendi atfınız</span>' : ''}${!x.self && !['article', 'review', 'book', 'book-chapter'].includes(x.tip) ? ` <span class="tag m">${esc(x.tip || 'tür bilinmiyor')}</span>` : ''}</small></div></div>`).join('')
+          : '<p class="empty">Bu yayına OpenAlex’te kayıtlı atıf bulunamadı.</p>') + '</details>';
+    }
+    if (tarali.length) h += `<p class="hint" style="margin-top:10px">5.a: SCIE, SSCI, AHCI, ESCI veya Scopus · 5.b: BKCI kapsamındaki kitap · 5.c: TR Dizin dergi · 5.d: diğer uluslararası / ulusal kitap veya dergi. OpenAlex’te bulunmayan atıfları 5. maddeden elle ekleyebilirsiniz.</p>`;
+    return h + '</section>';
+  }
+
+  const main = document.getElementById('main');
+  main.addEventListener('change', ev => {
+    const el = ev.target; if (el.dataset.cit === undefined) return;
+    const [id, i] = el.dataset.cit.split('|'), e = APP.state.entries.find(x => x.id === id); if (!e || !e.cit) return;
+    e.cit.list[+i].k = el.value; atifYaz();
+    const y = window.scrollY, acik = [...document.querySelectorAll('.acit')].map(d => d.open);
+    APP.render(); document.querySelectorAll('.acit').forEach((d, k) => { d.open = !!acik[k]; }); window.scrollTo(0, y);
+  });
+  main.addEventListener('click', ev => {
     const t = ev.target.closest('[data-dosya]'); if (!t || APP.state.view !== 'dosya') return;
-    if (!st().dosyaOnay) return APP.toast('Önce sorumluluk reddini onaylayın.');
-    if (t.dataset.dosya === 'pdf') uret(true);
-    else if (t.dataset.dosya === 'cizelge') uret(false);
-    else if (t.dataset.dosya === 'ac' && ui.url) window.open(ui.url, '_blank');
+    const a = t.dataset.dosya;
+    if (a === 'atif') return void atifBul();
+    if (a === 'ac') return void (ui.url && window.open(ui.url, '_blank'));
+    if (!st().dosyaOnay) return APP.toast('Önce “Çıktı” bölümündeki sorumluluk reddini onaylayın.');
+    if (a === 'tek') tekEser(t.closest('[data-id]').dataset.id);
+    else if (a === 'zip') hepsiZip();
+    else if (a === 'pdf') arsiv(true);
+    else if (a === 'cizelge') arsiv(false);
   });
 })();

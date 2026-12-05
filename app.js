@@ -999,7 +999,7 @@
       <h3>Kişisel verilerin korunması (KVKK) aydınlatma metni</h3>
       <ul>
         <li>Bu uygulamaya girdiğiniz ad, unvan tarihleri, yabancı dil puanı, yayın ve faaliyet kayıtları ile yüklediğiniz belgeler <b>yalnızca bu bilgisayarda</b> (tarayıcı / uygulama deposunda) saklanır. Uygulamanın bir sunucusu yoktur; verileriniz geliştiriciye ya da başka bir kişiye iletilmez, toplanmaz ve işlenmez.</li>
-        <li>“Makale aktar” ekranını kullandığınızda yazdığınız ORCID numarası, ad-soyad ya da DOI, yayın bilgilerini getirmek için doğrudan bilgisayarınızdan ORCID, Crossref ve OpenAlex servislerine gönderilir. Bu servislerin kendi gizlilik koşulları geçerlidir; bu ekranı kullanmak zorunda değilsiniz.</li>
+        <li>“Makale aktar” ve “Atıfları otomatik bul” işlevlerini kullandığınızda yazdığınız ORCID numarası, ad-soyad ya da DOI, yayın ve atıf bilgilerini getirmek için doğrudan bilgisayarınızdan ORCID, Crossref ve OpenAlex servislerine gönderilir. Bu servislerin kendi gizlilik koşulları geçerlidir; bu işlevleri kullanmak zorunda değilsiniz.</li>
         <li>Aynı bilgisayardaki diğer kullanıcılar şifre olmadan bu kayıtları açabilir. Yedek dosyaları ve oluşturulan PDF dosyaları şifrelenmez; bunların saklanması ve paylaşılması sizin sorumluluğunuzdadır.</li>
         <li>Başkasına ait kişisel veri içeren belgeleri (ör. öğrenci, ortak yazar bilgileri) yüklerken 6698 sayılı Kanun’a uymak sizin yükümlülüğünüzdür.</li>
         <li>Verilerinizi dilediğiniz an “Kullanıcılar” ekranından kullanıcıyı silerek kalıcı olarak kaldırabilirsiniz.</li>

@@ -370,3 +370,12 @@ input[type=date] { width: 100%; border: 1px solid var(--line); background: var(-
 .dsonuc span { color: var(--muted); font-size: .86rem; margin-right: auto; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 @media print { .uyari, .legal { break-inside: avoid; } }
+.acit { border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; background: var(--panel-2); }
+.acit summary { cursor: pointer; padding: 10px 12px; display: grid; gap: 2px; }
+.acit summary span { color: var(--muted); font-size: .8rem; }
+.arow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; padding: 8px 12px; border-top: 1px solid var(--line); }
+.arow.off { opacity: .6; }
+.arow select { padding: 4px 6px; font-size: .82rem; }
+.arow b { font-weight: 600; font-size: .88rem; display: block; }
+.arow small { color: var(--muted); font-size: .8rem; }
+.acit .empty { padding: 0 12px 10px; }

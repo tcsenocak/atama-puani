@@ -17,7 +17,8 @@ Akademik yükseltme başvuruları için puan hesaplayıcı. Çalışmalarınız�
 
 - **Doçent adayı / profesör adayı:** ÜAK Doçentlik paneli yalnızca doçent adaylarında açılır; profesör adayı zaten doçent olduğundan yalnızca Atatürk Üniversitesi panelini görür.
 - **ÜAK genel şartları:** doktora / uzmanlık unvanı ve en az 55 yabancı dil puanı da denetlenir.
-- **Dosya hazırlama (ÜAK):** özgeçmiş, öğrenim ve dil belgeleri ile her eserin PDF'i yüklenir; eksikler kontrol listesinde görünür. Kapak, içindekiler, asgari şartlar özeti ve puan dökümüyle birlikte tek parça PDF üretilir. Resmî başvuru DBS üzerinden yapılır; bu çıktı düzenleme ve arşiv içindir.
+- **Dosya hazırlama (ÜAK):** özgeçmiş, öğrenim ve dil belgeleri ile her eserin belgeleri yüklenir; eksikler kontrol listesinde görünür. DBS'ye eser eser yüklemek için her eserin künye sayfası ve belgeleri tek PDF'te birleştirilir (tek tek ya da hepsi bir zip içinde). İstenirse kapak, içindekiler, asgari şartlar özeti ve puan dökümüyle tek parça arşiv PDF'i de üretilir.
+- **Atıf şablonu (ÜAK):** DOI'si girilmiş makalelere gelen atıflar OpenAlex'ten bulunur, adayın kendi atıfları ayıklanır, sayılan atıflar 5. maddeye yazılır ve atıf kaydının künyesine atıf yapan yayınların çizelgesi eklenir. Dergilerin endeks kapsamı otomatik belirlenemez; türler aday tarafından doğrulanır.
 - **KVKK ve sorumluluk reddi:** kullanıcı eklenirken aydınlatma metni ve sorumluluk reddi onaylanır.
 - **Çok kullanıcılı:** aynı bilgisayarda birden fazla kişi (örneğin eşler) ayrı ayrı kayıt tutar.
 - **Ortak yayınlar:** makale, bildiri, kitap ve patent bir panelde girilince öteki panelde de görünür; başlık, tarih ve yazar sayısı birlikte değişir, puanı her panel kendi kuralıyla hesaplar.
