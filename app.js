@@ -25,11 +25,12 @@
   /* ---------- kullanıcılar ve durum ----------
      Depo: { v:2, active, users:[{ id, name, panel:'ata'|'uak', ata:{…}, uak:{…} }] }
      Her kullanıcının Atatürk Üniversitesi ve ÜAK panelleri ayrı kayıt listesi tutar. */
-  const ORTAK = ['phdDate', 'docDate', 'docYear', 'surname', 'orcid', 'oaKey']; // iki panelde ortak kişisel bilgiler
+  const ORTAK = ['phdDate', 'docDate', 'docYear', 'surname', 'orcid', 'oaKey', 'lang']; // iki panelde ortak kişisel bilgiler
+  const ONAY_SURUM = 1; // KVKK aydınlatma ve sorumluluk reddi metninin sürümü
   const blankPanel = panel => ({
     view: 'ozet', entries: [], skip: {}, skipSec: {}, hideSkip: false,
-    settings: Object.assign({ alan: 'muh', phdDate: '', docDate: '', docYear: '', surname: '', orcid: '', oaKey: '' },
-      panel === 'uak' ? {} : { kadro: 'prof', uakBelge: false, abroad: false, lang: '', langRoute: '' }),
+    settings: Object.assign({ alan: 'muh', phdDate: '', docDate: '', docYear: '', surname: '', orcid: '', oaKey: '', lang: '' },
+      panel === 'uak' ? { bilimAlani: '', donem: '', dosyaOnay: false } : { kadro: 'prof', uakBelge: false, abroad: false, langRoute: '' }),
   });
   function fixPanel(s, panel) {
     const b = blankPanel(panel);
@@ -48,6 +49,10 @@
   function fixUser(u) {
     u.id = u.id || uid(); u.name = String(u.name || 'Kullanıcı'); u.panel = u.panel === 'uak' ? 'uak' : 'ata';
     u.ata = fixPanel(u.ata, 'ata'); u.uak = fixPanel(u.uak, 'uak');
+    // Ortak bilgilerden biri yalnızca bir panelde doluysa ötekine de yazılır
+    ORTAK.forEach(k => { const a = u.ata.settings, b = u.uak.settings; if (!a[k] && b[k]) a[k] = b[k]; else if (!b[k] && a[k]) b[k] = a[k]; });
+    // ÜAK doçentlik paneli yalnızca doçent adayları içindir; profesör adayı zaten doçenttir
+    if (u.ata.settings.kadro !== 'doc') u.panel = 'ata';
     return u;
   }
   function loadStore() {
@@ -135,6 +140,8 @@
   let state = USER ? USER[PANEL] : blankPanel('ata');
   if (!USER) state.view = 'kisi';
   const OTEKI = PANEL === 'ata' ? 'uak' : 'ata';
+  const ADAY = !!USER && USER.ata.settings.kadro === 'doc'; // doçent adayı: ÜAK paneli açık
+  const ONAYLI = !USER || (USER.onay && USER.onay.v === ONAY_SURUM);
   if (USER) { esitle(USER, OTEKI, false); esitle(USER, PANEL, true); }
   const save = () => {
     if (USER) esitle(USER, PANEL, true);
@@ -408,8 +415,10 @@
     return { sec, total: r1(total), post: r1(post), R };
   }
   function requirementsU(A) {
-    const R = A.R, U = capFirst(REF);
+    const R = A.R, U = capFirst(REF), D = doc(), lang = state.settings.lang;
     return [
+      { k: 'dr', t: `${U} unvanı`, bool: !!D, na: !D, d: D ? `Unvan tarihi ${D.tx}. Lisans diplomasından sonra doktora ya da uzmanlık unvanı (2547 s. K. md. 24)` : 'Unvan tarihinizi “Başvuru bilgileri”ne girin (2547 s. K. md. 24)' },
+      { k: 'dil', t: 'Yabancı dil', have: num(lang), need: H.dil, na: !lang, d: 'YÖK’ün belirlediği merkezî sınavdan en az 55 puan ya da eşdeğeri (2547 s. K. md. 24)' },
       { k: 'toplam', t: 'Toplam puan', have: A.total, need: H.toplam, d: 'Tüm maddelerin toplamı (madde tavanları uygulanmış)' },
       { k: 'sonra', t: `${U} sonrası puan`, have: A.post, need: H.sonra, d: 'Unvandan sonraki çalışmalar; 3. madde (tez yayınları) hariç' },
       { k: 'm1', t: 'Uluslararası makale', have: R.m1, need: H.m1, d: 'Madde 1’den, unvandan sonra' },
@@ -426,6 +435,9 @@
   function todosU(A) {
     const R = A.R, L = [], D = doc(), add = (sec, lvl, t) => L.push({ sec, lvl, t });
     if (!D) add('ozet', 'no', `${capFirst(REF)} unvanını aldığınız tarihi girin. “Unvandan sonra” aranan şartlar ve 90 puan bu tarihe göre hesaplanır.`);
+    const lang = state.settings.lang;
+    if (!lang) add('ozet', 'no', `Yabancı dil puanınızı girin (en az ${H.dil}).`);
+    else if (num(lang) < H.dil) add('ozet', 'no', `Yabancı dil puanınız ${fmtP(num(lang))}; doçentlik başvurusu için en az ${H.dil} gerekir.`);
     if (A.total < H.toplam) add('ozet', 'no', `Asgari toplam için ${fmt(H.toplam - A.total)} puan daha gerekiyor (en az ${H.toplam}).`);
     if (A.post < H.sonra) add('ozet', 'no', `${capFirst(REF)} sonrası çalışmalardan ${fmt(H.sonra - A.post)} puan daha gerekiyor (en az ${H.sonra}; 3. madde hariç).`);
     if (R.unset) add('1', 'no', `${R.unset} makalenin endeks ve çeyreği seçilmedi; puanı 0 sayılıyor.`);
@@ -464,12 +476,14 @@
   function settingsHTML() {
     const st = state.settings;
     const sel = (key, label, opts) => `<label class="fld"><span>${label}</span><select data-set="${key}">${opts.map(([k, t]) => `<option value="${k}"${(st[key] || opts[0][0]) === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-    const dat = (key, label) => `<label class="fld"><span>${label} (gün.ay.yıl)</span><input type="date" data-set="${key}" value="${esc(st[key])}" max="${today()}"></label>`;
+    const dat = (key, label) => `<label class="fld"><span>${label} (gün.ay.yıl)</span><div class="dtw"><input type="date" data-set="${key}" value="${esc(st[key])}" max="${today()}">${st[key] ? `<button type="button" class="x" data-clr="${key}" title="Tarihi temizle" aria-label="Tarihi temizle">✕</button>` : ''}</div></label>`;
     const alan = sel('alan', 'Temel alan', [['muh', 'Mühendislik'], ['sag', 'Sağlık Bilimleri']]);
     if (UAK) return alan +
       `<p class="hint">${K.sag ? 'Tablo 10 uygulanır. Yan dal uzmanlığından başvuruda ana dal uzmanlığından sonraki çalışmalar esas alınır.' : 'Tablo 9 uygulanır.'}</p>` +
       dat('phdDate', K.sag ? 'Doktora / uzmanlık unvanını aldığınız tarih' : 'Doktora unvanını aldığınız tarih') +
       `<p class="hint">Bu tarihten önceki çalışmalar toplam 100 puana sayılır; ancak 90 puanın ve “unvandan sonra” aranan asgari şartların dışında kalır.</p>
+      <label class="fld"><span>Yabancı dil puanı (YDS / YÖKDİL ya da eşdeğeri)</span><input type="number" data-set="lang" value="${esc(st.lang)}" placeholder="örn. 72,5" step="0.25" min="0" max="100"></label>
+      <p class="hint">2547 sayılı Kanun md. 24: en az 55 puan. Merkezî sınavlarda (YDS, YÖKDİL, KPDS, ÜDS) süre sınırı yoktur; uluslararası sınav belgeleri sınav tarihinden itibaren en çok 5 yıl, TOEFL 2 yıl geçerlidir. ÖSYM’nin “Doktora/Sanatta Yeterlik Merkezi Yabancı Dil Sınavı” puanı doçentlik başvurusunda kullanılamaz.</p>
       <p class="hint">${esc(BASLICA)}</p>`;
     return sel('kadro', 'Başvurulan kadro', [['prof', 'Profesör — doçentlik sonrası çalışmalar, 300 puan'], ['doc', 'Doçent — doktora sonrası çalışmalar, 250 puan']]) + alan +
       (K.sag ? '<p class="hint">Sağlık Bilimleri, EK-1’de Mühendislik ile aynı tabloyu paylaşır. Madde 9: Tıp ve Diş Hekimliği fakültelerinde, ilanda belirtilmek şartıyla, öğretim üyesi eksiği olan anabilim dallarında bu puan şartlarını sağlayan aday yoksa 2547 sayılı Kanun’daki asgari koşullarla atama yapılabilir.</p>' : '') +
@@ -553,7 +567,13 @@
       `<button class="x" data-fdel="${f.id}" title="Belgeyi sil" aria-label="Belgeyi sil">✕</button></span>`).join('') +
       `<button class="btn sm ghost" data-act="attach">+ Belge ekle</button>`;
   }
-  const redrawFiles = id => { const el = $(`.entry[data-id="${id}"] [data-files]`); if (el) el.innerHTML = filesHTML(id); };
+  const redrawFiles = id => {
+    if (state.view === 'dosya') return render(); // dosya ekranında durum sayaçları da değişir
+    const el = $(`.entry[data-id="${id}"] [data-files]`); if (el) el.innerHTML = filesHTML(id);
+  };
+  // Başvuru dosyasının genel belgeleri (özgeçmiş, diploma, dil belgesi…) kullanıcıya bağlı sözde kayıt kimliğiyle saklanır
+  const dosyaKey = (u, slot) => `dosya:${u.id}:${slot}`;
+  const ownsFile = (u, ids) => f => ids.has(f.entry) || String(f.entry).startsWith(`dosya:${u.id}:`);
 
   /* ---------- kenar çubuğu ve üst şerit ---------- */
   function renderSide(A) {
@@ -571,6 +591,7 @@
           `<span class="pt${S.pts > 0 ? ' has' : ''}" data-secpt="${s.id}">${S.pts > 0 ? fmt(S.pts) : ''}</span></button>`;
       }
     }
+    if (UAK) h += `<div class="grp">Başvuru</div><button class="nav${v === 'dosya' ? ' on' : ''}" data-view="dosya"><span class="k">▤</span><span class="nm">Dosya hazırlama</span></button>`;
     $('#side').innerHTML = h + `</nav><div class="side-foot"><button class="nav pdf" data-act="pdf" title="${esc(K.belge)}"><span class="k">PDF</span><span class="nm">${esc(K.pdfAd)}</span></button><small>Alt + ↑ / ↓ ile bölüm değiştirin</small></div>`;
   }
 
@@ -578,7 +599,7 @@
   function switcher() {
     if (!USER) return '<div class="who"><small>Başlamak için bir kullanıcı ekleyin.</small></div>';
     return `<div class="who"><label><span>Kullanıcı</span><select data-user>${store.users.map(u => `<option value="${u.id}"${u.id === USER.id ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}<option value="+">Kullanıcı ekle / yönet…</option></select></label>` +
-      `<div class="seg"><button data-panel="ata" class="${PANEL === 'ata' ? 'on' : ''}" title="Atatürk Üniversitesi Doçent / Profesör kadrosu atama puanı">Atatürk Üni.</button><button data-panel="uak" class="${PANEL === 'uak' ? 'on' : ''}" title="Üniversitelerarası Kurul doçentlik başvuru şartları">ÜAK Doçentlik</button></div></div>`;
+      (!ADAY ? '</div>' : `<div class="seg"><button data-panel="ata" class="${PANEL === 'ata' ? 'on' : ''}" title="Atatürk Üniversitesi Doçent / Profesör kadrosu atama puanı">Atatürk Üni.</button><button data-panel="uak" class="${PANEL === 'uak' ? 'on' : ''}" title="Üniversitelerarası Kurul doçentlik başvuru şartları">ÜAK Doçentlik</button></div></div>`);
   }
   function sureChip() {
     const W = bekleme(); if (!W) return '';
@@ -669,7 +690,7 @@
 
   /* ---------- bölüm görünümü ---------- */
   const OTEKI_AD = PANEL === 'ata' ? 'ÜAK Doçentlik' : 'Atatürk Üni.';
-  const ortakNot = e => !e.lk ? '' : e.au && !e.tm && !KESIN.has(e.c)
+  const ortakNot = e => !e.lk || !ADAY ? '' : e.au && !e.tm && !KESIN.has(e.c)
     ? ` · <b class="w">${OTEKI_AD} panelinden geldi; türü tahmindir, yukarıdan kontrol edin</b>`
     : ` · <span class="lk" title="Bu yayın iki panelde ortak tutulur; başlık, tarih ve kişi sayısı birlikte değişir, puanı her panel kendi ölçütüyle hesaplar.">${OTEKI_AD} panelinde de puanlanıyor</span>`;
   function breakdown(e, c, it) {
@@ -766,7 +787,7 @@
       `<div class="pager">${prev ? `<button class="btn" data-view="${prev}">← ${nm(prev)}</button>` : '<span></span>'}${next ? `<button class="btn" data-view="${next}">${nm(next)} →</button>` : `<button class="btn pri" data-view="ozet">Özete dön</button>`}</div></div></div>`;
     $('#main').innerHTML = h;
   }
-  const ORDER = USER ? ['ozet', 'aktar', ...K.sections.map(s => s.id)] : ['kisi'];
+  const ORDER = USER ? ['ozet', 'aktar', ...K.sections.map(s => s.id), ...(UAK ? ['dosya'] : [])] : ['kisi'];
   const secTodo = (A, id) => { const l = todos(A).filter(t => t.sec === id); return (id === 'B' && !UAK ? projBox(A) : '') + (l.length ? todoHTML(l) : ''); };
   // EK-1 dipnotu (*): 30 puanın en fazla 20'si BAP yürütücülüğünden; yurt dışı araştırma şartı sağlanmışsa zorunlu puan 20
   function projBox(A) {
@@ -786,6 +807,13 @@
   function render() {
     const A = calcAll();
     if (!USER) state.view = 'kisi';
+    if (!ONAYLI) { // onay verilmeden hiçbir ekran açılmaz
+      $('#side').innerHTML = `<div class="brand"><div class="logo">AP</div><div><b>Atama Puanı</b><span>${esc(USER.name)}</span></div></div>`;
+      $('#top').innerHTML = '<div class="tb-num"><b>Atama Puanı</b><span>Devam etmek için onay gerekiyor</span></div>';
+      $('#foot').textContent = '';
+      return void ($('#main').innerHTML = `<div class="sec-h"><div><div class="eyebrow">${esc(USER.name)}</div><h1>Aydınlatma ve sorumluluk reddi</h1></div></div>
+        <section class="card"><form data-onayform>${onayHTML()}<div class="acts" style="margin-top:14px"><button class="btn pri" type="submit">Okudum, onaylıyorum</button>${store.users.length > 1 ? '<button class="btn" type="button" data-act="baska">Başka kullanıcıya geç</button>' : ''}</div></form></section>`);
+    }
     renderSide(A); renderTop(A);
     $('#foot').textContent = `Kaynak: ${K.belge}. Bu araç ön hesaplama içindir; resmî değerlendirmede ${UAK ? 'ÜAK ve jüri' : 'komisyon'} kararı esastır. Veriler yalnızca bu bilgisayarda saklanır.`;
     document.body.classList.toggle('uak', UAK);
@@ -839,8 +867,14 @@
 
   /* ---------- olaylar ---------- */
   document.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-view],[data-add],[data-act],[data-fopen],[data-fdel],[data-panel],[data-u]'); if (!t) return;
-    if (t.dataset.panel) { if (USER && t.dataset.panel !== PANEL) { save(); USER.panel = t.dataset.panel; reload(); } return; }
+    const t = ev.target.closest('[data-view],[data-add],[data-act],[data-fopen],[data-fdel],[data-panel],[data-u],[data-clr]'); if (!t) return;
+    if (t.dataset.clr) { // tarih alanını boşaltır
+      ev.preventDefault(); state.settings[t.dataset.clr] = ''; if (t.dataset.clr === 'docDate') state.settings.docYear = '';
+      save(); return render();
+    }
+    if (t.dataset.act === 'baska') { const i = store.users.indexOf(USER); store.active = store.users[(i + 1) % store.users.length].id; return reload(); }
+    if (!ONAYLI) return;
+    if (t.dataset.panel) { if (ADAY && t.dataset.panel !== PANEL) { save(); USER.panel = t.dataset.panel; reload(); } return; }
     if (t.dataset.u) return userAct(t.dataset.u, t.dataset.id);
     if (t.dataset.view) return go(t.dataset.view);
     if (t.dataset.add && state.skip[t.dataset.add]) return toast('Bu maddenin üzeri çizili. Eklemek için önce sağ tıklayıp çizgiyi kaldırın.');
@@ -859,16 +893,16 @@
       return void idbGet(t.dataset.fopen).then(f => { if (f) window.open(URL.createObjectURL(f.blob), '_blank'); });
     }
     if (t.dataset.fdel) {
-      const id = t.closest('.entry').dataset.id;
+      const id = t.closest('[data-id]').dataset.id;
       return void idbDel(t.dataset.fdel).then(() => { fileIdx[id] = (fileIdx[id] || []).filter(f => f.id !== t.dataset.fdel); redrawFiles(id); });
     }
     const act = t.dataset.act;
     if (act === 'del') {
-      const id = t.closest('.entry').dataset.id, nf = (fileIdx[id] || []).length, lk = (byId(id) || {}).lk;
+      const id = t.closest('.entry').dataset.id, nf = (fileIdx[id] || []).length, lk = ADAY && (byId(id) || {}).lk;
       if ((nf || lk) && !confirm((lk ? `Bu yayın ${OTEKI_AD} panelinde de kayıtlı; iki panelden birlikte silinecek. ` : '') + (nf ? `Ekli ${nf} belge de silinecek. ` : '') + 'Devam edilsin mi?')) return;
       state.entries = state.entries.filter(e => e.id !== id); save(); dropFiles(id); render();
     } else if (act === 'attach') {
-      const inp = $('#file-doc'); inp.dataset.entry = t.closest('.entry').dataset.id; inp.click();
+      const inp = $('#file-doc'); inp.dataset.entry = t.closest('[data-id]').dataset.id; inp.click();
     } else if (act === 'hideskip') {
       state.hideSkip = !state.hideSkip; save();
       $('.cat').classList.toggle('hide-skip', state.hideSkip); syncSkipBtn();
@@ -877,7 +911,7 @@
     else if (act === 'export') exportAll();
     else if (act === 'import') $('#file-json').click();
     else if (act === 'reset') {
-      if (confirm(`${USER.name} — ${K.panelAd} panelindeki tüm faaliyetler ve ekli belgeler silinecek. Ortak yayınlar (makale, bildiri, kitap, patent) ${OTEKI_AD} panelinden de silinir. Emin misiniz?`)) {
+      if (confirm(`${USER.name} — ${K.panelAd} panelindeki tüm faaliyetler ve ekli belgeler silinecek.${ADAY ? ` Ortak yayınlar (makale, bildiri, kitap, patent) ${OTEKI_AD} panelinden de silinir.` : ''} Emin misiniz?`)) {
         Promise.all(state.entries.map(e => dropFiles(e.id))).then(() => { state.entries = []; save(); render(); });
       }
     }
@@ -916,7 +950,7 @@
   const userEntryIds = u => new Set([...u.ata.entries, ...u.uak.entries].map(e => e.id));
   async function exportAll() {
     save();
-    const ids = userEntryIds(USER), files = (await idbAll().catch(() => [])).filter(f => ids.has(f.entry));
+    const ids = userEntryIds(USER), files = (await idbAll().catch(() => [])).filter(ownsFile(USER, ids));
     const enc = await Promise.all(files.map(f => new Promise(res => {
       const fr = new FileReader();
       fr.onload = () => res({ id: f.id, entry: f.entry, name: f.name, type: f.type, size: f.size, added: f.added, data: fr.result });
@@ -959,24 +993,46 @@
     } catch (e) { toast('Bu dosya bir yedek dosyası değil.'); }
   });
 
+  /* ---------- KVKK aydınlatma ve sorumluluk reddi ---------- */
+  function onayHTML() {
+    return `<div class="legal">
+      <h3>Kişisel verilerin korunması (KVKK) aydınlatma metni</h3>
+      <ul>
+        <li>Bu uygulamaya girdiğiniz ad, unvan tarihleri, yabancı dil puanı, yayın ve faaliyet kayıtları ile yüklediğiniz belgeler <b>yalnızca bu bilgisayarda</b> (tarayıcı / uygulama deposunda) saklanır. Uygulamanın bir sunucusu yoktur; verileriniz geliştiriciye ya da başka bir kişiye iletilmez, toplanmaz ve işlenmez.</li>
+        <li>“Makale aktar” ekranını kullandığınızda yazdığınız ORCID numarası, ad-soyad ya da DOI, yayın bilgilerini getirmek için doğrudan bilgisayarınızdan ORCID, Crossref ve OpenAlex servislerine gönderilir. Bu servislerin kendi gizlilik koşulları geçerlidir; bu ekranı kullanmak zorunda değilsiniz.</li>
+        <li>Aynı bilgisayardaki diğer kullanıcılar şifre olmadan bu kayıtları açabilir. Yedek dosyaları ve oluşturulan PDF dosyaları şifrelenmez; bunların saklanması ve paylaşılması sizin sorumluluğunuzdadır.</li>
+        <li>Başkasına ait kişisel veri içeren belgeleri (ör. öğrenci, ortak yazar bilgileri) yüklerken 6698 sayılı Kanun’a uymak sizin yükümlülüğünüzdür.</li>
+        <li>Verilerinizi dilediğiniz an “Kullanıcılar” ekranından kullanıcıyı silerek kalıcı olarak kaldırabilirsiniz.</li>
+      </ul>
+      <h3>Sorumluluk reddi</h3>
+      <ul>
+        <li>Bu araç resmî bir kurum yazılımı değildir; Üniversitelerarası Kurul Başkanlığı, YÖK ya da Atatürk Üniversitesi ile bir bağı yoktur. Yalnızca <b>ön hesaplama ve dosya düzenleme</b> amacıyla hazırlanmıştır.</li>
+        <li>Hesaplanan puanlar ve “sağlandı / eksik” sonuçları bağlayıcı değildir. Ölçütler değişmiş, yanlış yorumlanmış ya da eksik aktarılmış olabilir. Esas olan yürürlükteki mevzuat ile ilgili kurul, komisyon ve jüri kararlarıdır.</li>
+        <li>Girilen bilgilerin, puanların, yüklenen belgelerin ve oluşturulan dosyaların doğruluğunu, eksiksizliğini ve güncel başvuru kılavuzuna uygunluğunu <b>kontrol etmek adayın sorumluluğundadır</b>.</li>
+        <li>Bu aracın kullanılmasından doğabilecek hak kaybı, başvurunun reddi ya da iptali dâhil hiçbir doğrudan ya da dolaylı sonuç için <b>hiçbir mesuliyet kabul edilmez</b>.</li>
+      </ul>
+      <label class="chk"><input type="checkbox" name="onay" required><span>Aydınlatma metnini ve sorumluluk reddini okudum; verilerimin bu bilgisayarda saklanmasını ve bu koşulları kabul ediyorum.</span></label></div>`;
+  }
+  const onayla = u => { u.onay = { v: ONAY_SURUM, t: new Date().toISOString() }; };
+
   /* ---------- kullanıcılar ---------- */
   views.kisi = el => {
     const card = u => {
       const on = USER && u.id === USER.id, kd = u.ata.settings.kadro === 'doc' ? 'Doçent' : 'Profesör', al = x => x.settings.alan === 'sag' ? 'Sağlık Bilimleri' : 'Mühendislik';
       return `<div class="ucard${on ? ' on' : ''}"><div class="av">${esc((u.name.trim()[0] || '?').toLocaleUpperCase('tr'))}</div>
         <div class="uinfo"><input type="text" value="${esc(u.name)}" data-uname="${u.id}" aria-label="Kullanıcı adı" title="Adı değiştirmek için yazın">
-        <small>Atatürk Üni. · ${kd} · ${al(u.ata)}: <b>${u.ata.entries.length}</b> kayıt &nbsp;|&nbsp; ÜAK Doçentlik · ${al(u.uak)}: <b>${u.uak.entries.length}</b> kayıt</small></div>
+        <small>Atatürk Üni. · ${kd} · ${al(u.ata)}: <b>${u.ata.entries.length}</b> kayıt${u.ata.settings.kadro === 'doc' ? ` &nbsp;|&nbsp; ÜAK Doçentlik · ${al(u.uak)}: <b>${u.uak.entries.length}</b> kayıt` : ''}</small></div>
         <div class="acts">${on ? '<span class="tag">etkin</span>' : `<button class="btn sm pri" data-u="sec" data-id="${u.id}">Bu kullanıcıya geç</button>`}<button class="btn sm danger" data-u="sil" data-id="${u.id}">Sil</button></div></div>`;
     };
     el.innerHTML = `<div class="sec-h"><div><div class="eyebrow">Atama Puanı</div><h1>Kullanıcılar</h1></div></div>
-      <p class="note">Her kullanıcının kayıtları, belgeleri ve ayarları ayrıdır. Bir kullanıcı hem Atatürk Üniversitesi atama puanını (Doçent / Profesör) hem ÜAK doçentlik puanını hesaplayabilir; paneller soldan değiştirilir.</p>
+      <p class="note">Her kullanıcının kayıtları, belgeleri ve ayarları ayrıdır. Doçent adayları hem ÜAK doçentlik puanını hem Atatürk Üniversitesi Doçent kadrosu atama puanını hesaplar; paneller soldan değiştirilir. Profesör adayları zaten doçent olduğundan onlarda yalnızca Atatürk Üniversitesi paneli açılır.</p>
       <section class="card"><h2>${store.users.length ? 'Kayıtlı kullanıcılar' : 'Hoş geldiniz'}</h2>
       ${store.users.length ? `<div class="ulist">${store.users.map(card).join('')}</div>` : '<p class="empty">Henüz kullanıcı yok. Adınızı yazıp ekleyerek başlayın.</p>'}
       <form class="uadd" data-uform><label class="fld grow"><span>Yeni kullanıcı</span><input type="text" name="ad" placeholder="Ad Soyad" maxlength="60" required></label>
-      <label class="fld"><span>İlk açılacak panel</span><select name="panel"><option value="ata">Atatürk Üniversitesi atama puanı</option><option value="uak">ÜAK Doçentlik</option></select></label>
+      <label class="fld"><span>Ne hesaplanacak?</span><select name="hedef"><option value="uak">Doçentlik — ÜAK başvurusu ve Atatürk Üni. Doçent kadrosu</option><option value="prof">Profesörlük — Atatürk Üni. Profesör kadrosu</option></select></label>
       <label class="fld"><span>Temel alan</span><select name="alan"><option value="muh">Mühendislik</option><option value="sag">Sağlık Bilimleri</option></select></label>
-      <label class="fld"><span>Kadro (Atatürk Üni.)</span><select name="kadro"><option value="prof">Profesör</option><option value="doc">Doçent</option></select></label>
-      <button class="btn pri" type="submit">Kullanıcı ekle</button></form>
+      ${onayHTML()}
+      <button class="btn pri" type="submit">Onaylıyorum, kullanıcıyı ekle</button></form>
       <div class="acts" style="margin-top:14px"><button class="btn sm" data-act="import">Yedekten kullanıcı yükle</button>${USER ? '<button class="btn sm" data-act="export">Etkin kullanıcının yedeğini al</button><button class="btn sm" data-view="ozet">Özete dön</button>' : ''}</div></section>`;
   };
   function userAct(act, id) {
@@ -985,7 +1041,7 @@
     if (act === 'sil') {
       const n = userEntryIds(u).size;
       if (!confirm(`“${u.name}” kullanıcısı, ${n} kaydı ve ekli belgeleriyle birlikte silinecek. Bu işlem geri alınamaz. Emin misiniz?`)) return;
-      Promise.all([...userEntryIds(u)].map(dropFiles)).then(() => {
+      Promise.all([...userEntryIds(u), ...Object.keys(fileIdx).filter(k => k.startsWith(`dosya:${u.id}:`))].map(dropFiles)).then(() => {
         store.users = store.users.filter(x => x.id !== id);
         if (store.active === id) store.active = store.users.length ? store.users[0].id : '';
         reload();
@@ -993,12 +1049,16 @@
     }
   }
   document.addEventListener('submit', ev => {
+    const o = ev.target.closest('[data-onayform]');
+    if (o) { ev.preventDefault(); if (!o.onay.checked) return; onayla(USER); return reload(); }
     const f = ev.target.closest('[data-uform]'); if (!f) return;
     ev.preventDefault();
     const ad = f.ad.value.trim(); if (!ad) return;
+    if (!f.onay.checked) return toast('Kullanıcı eklemek için aydınlatma metnini ve sorumluluk reddini onaylamanız gerekir.');
     if (USER) save();
-    const u = newUser(ad); u.panel = f.panel.value;
-    u.ata.settings.alan = u.uak.settings.alan = f.alan.value; u.ata.settings.kadro = f.kadro.value;
+    const u = newUser(ad), doc = f.hedef.value === 'uak';
+    u.panel = doc ? 'uak' : 'ata'; onayla(u);
+    u.ata.settings.alan = u.uak.settings.alan = f.alan.value; u.ata.settings.kadro = doc ? 'doc' : 'prof';
     store.users.push(u); store.active = u.id; reload();
   });
   document.addEventListener('change', ev => {
@@ -1044,10 +1104,10 @@
   // Böylece takvim (ve ok tuşları) 1980'lerden değil bugünden başlar.
   main.addEventListener('focusin', ev => {
     const el = ev.target;
-    if (el.type !== 'date' || el.value) return;
+    // Unvan tarihleri (doktora, doçentlik) kendiliğinden dolmaz: boş bırakılabilmeli ve yalnızca seçilen tarih kaydedilmeli.
+    if (el.type !== 'date' || el.value || el.dataset.f !== 'dt') return;
     el.value = today();
-    if (el.dataset.f === 'dt') el.dispatchEvent(new Event('input', { bubbles: true }));
-    else el.dataset.auto = '1'; // doçentlik tarihi: seçim yapılmadan çıkılırsa boşa döner
+    el.dispatchEvent(new Event('input', { bubbles: true }));
   });
   ['input', 'change'].forEach(t => main.addEventListener(t, ev => { if (ev.isTrusted) delete ev.target.dataset.auto; }, true));
   main.addEventListener('focusout', ev => {
@@ -1064,7 +1124,8 @@
   });
 
   window.APP = {
-    K, UAK, USER, ITEM, SEC, views, esc, fmt, num, toast, doc, when, tarih, render, go, save, newEntry, addEntries,
+    K, UAK, USER, ADAY, ITEM, SEC, views, esc, fmt, num, toast, doc, when, tarih, render, go, save, newEntry, addEntries,
+    fileIdx, idbGet, filesHTML, dosyaKey, fsize, fold, today, calcAll, calcEntry, requirements, reqOk,
     get state() { return state; },
   };
   document.addEventListener('DOMContentLoaded', () => {

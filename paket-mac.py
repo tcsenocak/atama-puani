@@ -8,7 +8,7 @@ import os, sys, zipfile, json, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'release')
-APP_FILES = ['index.html', 'style.css', 'data.js', 'uak.js', 'app.js', 'import.js', 'main.js', 'icon.ico',
+APP_FILES = ['index.html', 'style.css', 'data.js', 'uak.js', 'app.js', 'import.js', 'dosya.js', 'pdf-lib.min.js', 'main.js', 'icon.ico',
              'kriterler.pdf', 'uak-muhendislik.pdf', 'uak-saglik.pdf']
 APP_NAME = 'Atama Puani.app'
 

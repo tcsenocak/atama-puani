@@ -155,7 +155,7 @@
       pdf: sag ? 'uak-saglik.pdf' : 'uak-muhendislik.pdf', pdfAd: `ÜAK Tablo ${sag ? 10 : 9} belgesi`,
       ref: { key: 'phdDate', ad: sag ? 'doktora / uzmanlık' : 'doktora' },
       imp: { sec: '1', unset: '1.0' },
-      hedef: { toplam: 100, sonra: 90, m1: 40, tr: 10, atif: 5, toplanti: 5, egitim: 2 },
+      hedef: { toplam: 100, sonra: 90, m1: 40, tr: 10, atif: 5, toplanti: 5, egitim: 2, dil: 55 },
       sections,
     };
   }

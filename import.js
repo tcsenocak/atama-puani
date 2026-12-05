@@ -365,6 +365,9 @@
       `</div><p class="hint" style="margin-top:12px">Çeyrek (Q) bilgisi lisanslı JCR / SJR verisi olduğu için otomatik gelmez; makalenin yayımlandığı yıldaki çeyreği burada ya da ekledikten sonra seçin. Açık erişim ve iş birliği işaretleri tahmindir, ekledikten sonra düzeltebilirsiniz.</p></section>`;
   }
 
+  const dateFld = (key, label) => `<label class="fld"><span>${label} (gün.ay.yıl)</span><div class="dtw"><input type="date" data-s="${key}" value="${esc(st()[key])}" max="${APP.today()}"><button type="button" class="x" data-clr="${key}" title="Tarihi temizle" aria-label="Tarihi temizle">✕</button></div></label>`;
+  const tarihUyari = s => (s.phdDate && s.phdDate > APP.today()) || (s.docDate && s.docDate > APP.today()) ? ' <b class="w">Girilen tarih bugünden ileride; kontrol edin.</b>'
+    : s.phdDate && s.docDate && s.docDate <= s.phdDate ? ' <b class="w">Doçentlik tarihi doktora bitiş tarihinden önce görünüyor; kontrol edin.</b>' : '';
   function draw() {
     if (!root) return;
     const s = st();
@@ -372,7 +375,8 @@
       <p class="note">Yayın listenizi dışarıdan alıp ${UAK ? '“1. Uluslararası Makale” maddesine ekleyin; ulusal ya da tezden üretilmiş makalelerin türünü listeden seçtiğinizde kayıt ilgili maddeye geçer.' : 'A (Makale) bölümüne ekleyin.'} Sorgular doğrudan tarayıcınızdan ilgili servise gider; başka hiçbir yere veri gönderilmez.</p>
       <section class="card"><div class="pane"><div class="row">
         <label class="fld"><span>Soyadınız (yazar sıranızı bulmak için)</span><input type="text" data-s="surname" value="${esc(s.surname)}" placeholder="Soyad"></label>
-        <label class="fld"><span>${UAK ? `${REFAD[0].toLocaleUpperCase('tr') + REFAD.slice(1)} tarihi (gün.ay.yıl — önceki yayınlar “unvan öncesi” olarak eklenir)` : `${REFAD[0].toLocaleUpperCase('tr') + REFAD.slice(1)} tarihi (gün.ay.yıl — önceki yayınlar seçilmez)`}</span><input type="date" data-s="${APP.K.ref.key}" value="${esc(s[APP.K.ref.key])}"></label></div></div>
+        ${APP.ADAY ? dateFld('phdDate', UAK && APP.K.sag ? 'Doktora / uzmanlık bitiş tarihi' : 'Doktora bitiş tarihi') + dateFld('docDate', 'Doçentlik tarihi (yoksa boş bırakın)') : dateFld('docDate', 'Doçentlik tarihi')}</div>
+        <p class="hint">${APP.ADAY ? `Doçent adayı olarak hesap doktora bitiş (mezuniyet) tarihinize göre yapılır: bu tarihten önceki yayınlar ${UAK ? '“unvan öncesi” olarak eklenir, yalnızca toplam puana sayılır' : 'listede seçilmeden gelir, puanlanmaz'}. Doçentlik tarihi bu hesapta kullanılmaz; doçent değilseniz boş bırakın.` : 'Doçentlik tarihinizden önceki yayınlar listede seçilmeden gelir, puanlanmaz.'}${tarihUyari(s)}</p></div>
         <div class="tabs">${TABS.map(([k, t]) => `<button class="tab${ui.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
         <div class="pane">${pane()}<div class="status${ui.err ? ' err' : ''}">${esc(ui.msg)}</div></div></section>${candsHTML()}`;
   }
