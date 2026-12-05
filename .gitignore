@@ -1,0 +1,5 @@
+node_modules/
+dist/
+release/
+Atama-Puani.html
+*.bak.js

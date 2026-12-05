@@ -1,0 +1,16 @@
+{
+  "name": "atama-puani",
+  "productName": "Atama Puanı",
+  "version": "1.0.0",
+  "description": "Atatürk Üniversitesi profesörlük atama puanı hesaplayıcı",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "tek-dosya": "node build.js",
+    "paket": "node paket.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}
