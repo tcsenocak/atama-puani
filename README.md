@@ -36,12 +36,12 @@ Akademik yükseltme başvuruları için puan hesaplayıcı. Çalışmalarınız�
 
 Hazır paketler [Releases](../../releases/latest) sayfasındadır.
 
-**Windows:** `AtamaPuani-Windows-x64.zip` dosyasını bir klasöre açın, `AtamaPuani.exe` dosyasını çalıştırın.
+**Windows:** `AtamaPuani-Kurulum-…-Windows.exe` dosyasını indirip çalıştırın. Kurulum sihirbazı masaüstü ve Başlat menüsü kısayolu oluşturur. Windows "bilinmeyen yayıncı" uyarısı verirse *Ek bilgi → Yine de çalıştır* deyin.
 
-**macOS:** Apple Silicon (M1 ve sonrası) için `AtamaPuani-macOS-arm64.zip`, Intel Mac için `AtamaPuani-macOS-x64.zip`. Zip'i açıp `Atama Puani.app` dosyasını Uygulamalar klasörüne taşıyın. Paket imzasız olduğu için ilk açılışta uygulamaya sağ tıklayıp **Aç** deyin. "Hasarlı" uyarısı çıkarsa Terminal'de şunu çalıştırın:
+**macOS:** Apple Silicon (M1 ve sonrası) için `…-macOS-arm64.dmg`, Intel Mac için `…-macOS-x64.dmg`. Dosyayı açıp uygulamayı *Applications* klasörüne sürükleyin. Uygulama Apple tarafından onaylı (notarized) değildir; ilk açılışta uygulamaya sağ tıklayıp *Aç* deyin. "Hasarlı" uyarısı çıkarsa Terminal'de:
 
 ```
-xattr -cr "/Applications/Atama Puani.app"
+xattr -cr "/Applications/Atama Puanı.app"
 ```
 
 **Kurulumsuz:** `Atama-Puani-tek-dosya.html` dosyasını tarayıcıda açmak yeterlidir.
@@ -70,7 +70,7 @@ npm install
 npm start                 # masaüstü penceresinde çalıştır
 node build.js             # tek dosyalık sürüm
 node paket.js             # Windows paketi (dist/AtamaPuani)
-python paket-mac.py <electron darwin zip klasörü>   # macOS paketleri ve Windows zip'i (release/)
+npm run kurulum           # kurulum dosyası (kurulum/); sürüm etiketinde GitHub Actions ikisini de üretir
 ```
 
 ## Uyarı

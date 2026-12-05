@@ -1,17 +1,89 @@
 {
   "name": "atama-puani",
   "productName": "Atama Puanı",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Atatürk Üniversitesi atama puanı ve ÜAK doçentlik puanı hesaplayıcı",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "tek-dosya": "node build.js",
-    "paket": "node paket.js"
+    "paket": "node paket.js",
+    "kurulum": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
     "pdf-lib": "^1.17.1"
+  },
+  "author": "tcsenocak",
+  "license": "MIT",
+  "build": {
+    "appId": "io.github.tcsenocak.atamapuani",
+    "productName": "Atama Puanı",
+    "directories": {
+      "output": "kurulum",
+      "buildResources": "build"
+    },
+    "files": [
+      "index.html",
+      "style.css",
+      "data.js",
+      "uak.js",
+      "app.js",
+      "import.js",
+      "dosya.js",
+      "pdf-lib.min.js",
+      "main.js",
+      "icon.ico",
+      "kriterler.pdf",
+      "uak-muhendislik.pdf",
+      "uak-saglik.pdf",
+      "package.json"
+    ],
+    "asar": false,
+    "afterPack": "build/adhoc.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "AtamaPuani-Kurulum-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Atama Puanı",
+      "language": "1055",
+      "installerLanguages": [
+        "tr_TR"
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "identity": null,
+      "category": "public.app-category.education",
+      "artifactName": "AtamaPuani-${version}-macOS-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Atama Puani ${version}"
+    }
   }
 }

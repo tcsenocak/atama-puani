@@ -1,0 +1,38 @@
+name: Kurulum dosyalarını üret
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  kurulum:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Windows kurulum dosyası
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win --publish never
+      - name: macOS kurulum dosyaları
+        if: runner.os == 'macOS'
+        run: npx electron-builder --mac --publish never
+      - name: Tek dosyalık sürüm
+        if: runner.os == 'Windows'
+        shell: bash
+        run: node build.js && cp Atama-Puani.html kurulum/Atama-Puani-tek-dosya.html
+      - name: Sürüme yükle
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Atama Puanı ${GITHUB_REF_NAME#v}" --notes-file SURUM.md || true
+          shopt -s nullglob
+          gh release upload "$GITHUB_REF_NAME" kurulum/*.exe kurulum/*.dmg kurulum/*.html --clobber
