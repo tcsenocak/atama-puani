@@ -395,3 +395,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .cz-t tr.m td { background: var(--panel-2); font-weight: 600; }
 .cz-t tr.t td, .cz-t tr.gt td { background: var(--panel-2); font-weight: 700; text-align: right; }
 .cz ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; color: var(--muted); }
+
+/* ---------- özet: kadro seçimi ---------- */
+.kadro-sec h2 small { font-weight: 400; }
+.btn.kadro { display: grid; gap: 2px; text-align: left; padding: 10px 16px; height: auto; }
+.btn.kadro small { font-size: .76rem; opacity: .8; font-weight: 400; }

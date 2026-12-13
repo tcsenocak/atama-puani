@@ -35,4 +35,4 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Atama Puanı ${GITHUB_REF_NAME#v}" --notes-file SURUM.md || true
           shopt -s nullglob
-          gh release upload "$GITHUB_REF_NAME" kurulum/*.exe kurulum/*.dmg kurulum/*.html --clobber
+          gh release upload "$GITHUB_REF_NAME" kurulum/*.exe kurulum/*.dmg --clobber

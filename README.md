@@ -46,7 +46,6 @@ Hazır paketler [Releases](../../releases/latest) sayfasındadır.
 xattr -cr "/Applications/Atama Puanı.app"
 ```
 
-**Kurulumsuz:** `Atama-Puani-tek-dosya.html` dosyasını tarayıcıda açmak yeterlidir.
 
 Veriler yalnızca kullanılan bilgisayarda saklanır; makale aktarma dışında hiçbir yere veri gönderilmez.
 

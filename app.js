@@ -669,6 +669,9 @@
         <div class="hero-act"><button class="btn pri" data-view="aktar">Makale aktar</button><button class="btn" data-view="${K.imp.sec}">Elle ekle</button><button class="btn" data-act="pdf">Kriter belgesini aç</button></div>
       </div></section>`;
 
+    if (!UAK) h += `<section class="card kadro-sec"><h2>Hesaplanan kadro <small>kayıtlarınız korunur; yalnızca aranan şartlar değişir</small></h2><div class="acts">` +
+      [['dry', 'Dr. Öğr. Üyesi yeniden atama', '120 puan'], ['doc', 'Doçent', '250 puan · ÜAK paneli açılır'], ['prof', 'Profesör', '300 puan']].map(([k, t, d]) =>
+        `<button class="btn kadro${(st.kadro || 'prof') === k ? ' pri' : ''}" data-kadro="${k}"${(st.kadro || 'prof') === k ? ' aria-pressed="true"' : ''}><b>${t}</b><small>${d}</small></button>`).join('') + '</div></section>';
     h += '<section class="reqs">';
     for (const r of reqs) {
       const ok = reqOk(r), cls = r.na ? 'na' : ok ? 'ok' : 'no';
@@ -1160,6 +1163,13 @@
     save();
     if (k === 'kadro' || k === 'alan') return reload(); // ölçüt seti değişir
     render();
+  });
+
+  // Özet ekranından kadro değiştirme: aynı kayıtlar farklı kadronun şartlarıyla yeniden hesaplanır
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-kadro]'); if (!b || UAK || !USER) return;
+    if (state.settings.kadro === b.dataset.kadro) return;
+    state.settings.kadro = b.dataset.kadro; state.view = 'ozet'; save(); reload();
   });
 
   window.APP = {
