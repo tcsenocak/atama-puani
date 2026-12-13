@@ -379,3 +379,19 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .arow b { font-weight: 600; font-size: .88rem; display: block; }
 .arow small { color: var(--muted); font-size: .8rem; }
 .acit .empty { padding: 0 12px 10px; }
+
+/* ---------- puan çizelgesi ---------- */
+.cz { overflow-x: auto; font-size: .84rem; }
+.cz h3 { margin: 0 0 10px; text-align: center; font-size: 1rem; }
+.cz h4 { margin: 18px 0 8px; font-size: .92rem; }
+.cz table { width: 100%; border-collapse: collapse; }
+.cz th, .cz td { border: 1px solid var(--line); padding: 5px 8px; vertical-align: top; text-align: left; }
+.cz small { display: block; color: var(--muted); font-size: .78rem; }
+.cz .n { text-align: right; white-space: nowrap; }
+.cz-u { margin-bottom: 12px; }
+.cz-u th, .cz-k th { width: 24%; background: var(--panel-2); font-weight: 600; }
+.cz-t tr.g td { background: #2f4b6e; color: #fff; font-weight: 700; }
+.cz-t tr.s td { background: color-mix(in srgb, #2f4b6e 22%, transparent); font-weight: 700; }
+.cz-t tr.m td { background: var(--panel-2); font-weight: 600; }
+.cz-t tr.t td, .cz-t tr.gt td { background: var(--panel-2); font-weight: 700; text-align: right; }
+.cz ol { margin: 0; padding-left: 20px; display: grid; gap: 5px; color: var(--muted); }

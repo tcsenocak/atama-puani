@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 let html = read('index.html');
 html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${read('style.css')}</style>`);
-for (const f of ['data.js', 'uak.js', 'app.js', 'import.js', 'pdf-lib.min.js', 'dosya.js']) {
+for (const f of ['data.js', 'uak.js', 'app.js', 'import.js', 'pdf-lib.min.js', 'dosya.js', 'cizelge.js']) {
   const js = read(f);
   if (/<\/script/i.test(js)) throw new Error(f + ' içinde </script> geçiyor; gömülemez');
   html = html.replace(`<script src="${f}"></script>`, () => `<script>\n${js}</script>`);

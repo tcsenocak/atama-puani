@@ -491,6 +491,18 @@
   // Doçent: doktora mezuniyet tarihi esas, toplam 250, makale 55. Profesör: doçentlik tarihi esas, toplam 300, makale 60.
   window.KRITER_ATA = st => {
     const docent = st && st.kadro === 'doc', sag = st && st.alan === 'sag';
+    // Dr. Öğr. Üyesi yeniden atanma (EK-1): toplam 120; makale şartı adet olarak (2 SCIE/SSCI/AHCI makale ya da
+    // 1 makale + dış kaynaklı proje / patentten 10 puan), proje şartı bir Ar-Ge projesinde görev (ya da ek makale / patentten 10 puan)
+    if (st && st.kadro === 'dry') return {
+      mode: 'ata', panelAd: 'Atatürk Üniversitesi', docent: false, yeniden: true, sag,
+      belge: 'Atatürk Üniversitesi Öğretim Üyeliği Kadrolarına Başvuru İçin Gerekli Koşullar ve Uygulama Esasları (10.07.2025)',
+      pdf: 'kriterler.pdf', pdfAd: 'Atama kriterleri belgesi',
+      kadro: 'Dr. Öğr. Üyesi yeniden atama', alan: sag ? 'Sağlık Bilimleri' : 'Mühendislik',
+      ref: { key: 'sonAtama', ad: 'son atama' },
+      imp: { sec: 'A', unset: 'A.0' },
+      hedef: { toplam: 120, makale: 0, sci: 0, proje: 0, projeYurtDisi: 0, bapMax: 20, kurumsalMax: 50, sciAdet: 2, ekPuan: 10 },
+      sections,
+    };
     return {
       mode: 'ata', panelAd: 'Atatürk Üniversitesi', docent, sag,
       belge: 'Atatürk Üniversitesi Öğretim Üyeliği Kadrolarına Başvuru İçin Gerekli Koşullar ve Uygulama Esasları (10.07.2025)',

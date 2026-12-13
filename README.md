@@ -32,6 +32,8 @@ Akademik yükseltme başvuruları için puan hesaplayıcı. Çalışmalarınız�
 ![Makale bölümü](docs/makale.png)
 ![Kullanıcılar](docs/kullanicilar.png)
 
+- **Dr. Öğr. Üyesi yeniden atama** (Atatürk Üniversitesi, toplam 120 puan) ve her kadro için **puan çizelgesi**: kayıtlar madde madde, yazar sayısı ve sıraya göre hesabıyla dökülür, Word (.docx) olarak indirilir. ORCID, Google Scholar ve AVESİS profil adresleri çizelgenin başlığına yazılır.
+
 ## İndirme ve kurulum
 
 Hazır paketler [Releases](../../releases/latest) sayfasındadır.

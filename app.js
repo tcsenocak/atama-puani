@@ -25,12 +25,12 @@
   /* ---------- kullanıcılar ve durum ----------
      Depo: { v:2, active, users:[{ id, name, panel:'ata'|'uak', ata:{…}, uak:{…} }] }
      Her kullanıcının Atatürk Üniversitesi ve ÜAK panelleri ayrı kayıt listesi tutar. */
-  const ORTAK = ['phdDate', 'docDate', 'docYear', 'surname', 'orcid', 'oaKey', 'lang']; // iki panelde ortak kişisel bilgiler
+  const ORTAK = ['phdDate', 'docDate', 'docYear', 'surname', 'orcid', 'oaKey', 'lang', 'scholar', 'avesis']; // iki panelde ortak kişisel bilgiler
   const ONAY_SURUM = 1; // KVKK aydınlatma ve sorumluluk reddi metninin sürümü
   const blankPanel = panel => ({
     view: 'ozet', entries: [], skip: {}, skipSec: {}, hideSkip: false,
-    settings: Object.assign({ alan: 'muh', phdDate: '', docDate: '', docYear: '', surname: '', orcid: '', oaKey: '', lang: '' },
-      panel === 'uak' ? { bilimAlani: '', donem: '', dosyaOnay: false } : { kadro: 'prof', uakBelge: false, abroad: false, langRoute: '' }),
+    settings: Object.assign({ alan: 'muh', phdDate: '', docDate: '', docYear: '', surname: '', orcid: '', oaKey: '', lang: '', scholar: '', avesis: '' },
+      panel === 'uak' ? { bilimAlani: '', donem: '', dosyaOnay: false } : { kadro: 'prof', uakBelge: false, abroad: false, langRoute: '', sonAtama: '' }),
   });
   function fixPanel(s, panel) {
     const b = blankPanel(panel);
@@ -175,7 +175,7 @@
   }
   // 2547 sayılı Kanun md. 26: doçent unvanını aldıktan sonra en az beş yıl çalışmış olmak
   function bekleme() {
-    const D = doc(); if (UAK || K.docent || !D || !D.m) return null;
+    const D = doc(); if (UAK || K.docent || K.yeniden || !D || !D.m) return null;
     const start = new Date(D.y, D.m - 1, D.d), end = new Date(D.y + 5, D.m - 1, D.d), now = new Date(); now.setHours(0, 0, 0, 0);
     const done = now >= end; let y = 0, m = 0, d = 0;
     if (!done) {
@@ -263,10 +263,12 @@
     if (UAK) return todosU(A);
     const R = A.R, st = state.settings, lang = num(st.lang), L = [], D = doc(), W = bekleme(), r = dilRoute();
     const add = (sec, lvl, t) => L.push({ sec, lvl, t });
-    if (!D || !D.m) add('ozet', 'no', K.docent ? 'Doktora unvan tarihinizi girin. Doçent kadrosunda doktora mezuniyet tarihinden sonraki faaliyetler puanlanır.' : 'Doçentlik unvan tarihinizi girin. Eski faaliyetlerin elenmesi ve 5 yıllık bekleme süresi bu tarihe göre hesaplanır.');
+    if (K.yeniden) { /* son atama tarihi isteğe bağlıdır */ }
+    else if (!D || !D.m) add('ozet', 'no', K.docent ? 'Doktora unvan tarihinizi girin. Doçent kadrosunda doktora mezuniyet tarihinden sonraki faaliyetler puanlanır.' : 'Doçentlik unvan tarihinizi girin. Eski faaliyetlerin elenmesi ve 5 yıllık bekleme süresi bu tarihe göre hesaplanır.');
     else if (W && !W.done) add('ozet', 'no', `Bekleme süresi dolmadı: doçentlikten sonraki 5 yıl ${W.tx} tarihinde doluyor (kalan ${W.left}).`);
     if (K.docent && !st.uakBelge) add('ozet', 'no', 'Doçent kadrosuna atanmak için ÜAK doçentlik belgesi gerekir. Belgeniz varsa “Başvuru bilgileri”nde işaretleyin; ÜAK şartlarını soldaki “ÜAK Doçentlik” panelinden hesaplayabilirsiniz.');
-    if (!st.lang) add('ozet', 'no', 'Yabancı dil puanınızı girin (en az 70; ek şartla 65).');
+    if (K.yeniden) { /* yeniden atamada yabancı dil şartı ayrıca hesaba katılmaz */ }
+    else if (!st.lang) add('ozet', 'no', 'Yabancı dil puanınızı girin (en az 70; ek şartla 65).');
     else if (lang < 65) add('ozet', 'no', `Yabancı dil puanınız (${fmtP(lang)}) 65’in altında; ek şartla bile yeterli değil.`);
     else if (lang < 70) {
       if (!r) add('ozet', 'no', 'Yabancı dil puanınız 65–69 arasında: ek şartı yayınla mı, tescille mi, proje yürütücülüğüyle mi yoksa yurt dışı araştırmayla mı sağlayacağınızı “Başvuru bilgileri”nden seçin.');
@@ -277,13 +279,19 @@
     }
     if (A.total < H.toplam) add('ozet', 'no', `Toplam puan için ${fmt(H.toplam - A.total)} puan daha gerekiyor (en az ${H.toplam}).`);
     if (R.unset) add('A', 'no', `${R.unset} makalenin endeks ve çeyreği seçilmedi; puanı 0 sayılıyor.`);
+    if (K.yeniden) {
+      const ab = st.abroad;
+      if (!R.yMak && !(ab && R.yPro)) add('A', 'no', `Makale şartı: en az ${H.sciAdet} SCIE/SSCI/AHCI tam metin araştırma makalesi veya derleme gerekir (şu an ${R.nSci}); ya da en az bir makaleyle birlikte dış kaynaklı (BAP hariç) Ar-Ge projesi görevi ve patent / faydalı model / tasarımdan toplam ${H.ekPuan} puan (şu an ${fmt(R.ek)}).`);
+      if (!R.yPro && !(ab && R.yMak)) add('B', 'no', `Proje şartı: bir Ar-Ge projesinde görev almış olmak gerekir (şu an ${R.nArge}); ya da makale şartına ek SCIE/SSCI/AHCI makaleler ve patent / faydalı model / tasarımdan toplam ${H.ekPuan} puan (şu an ${fmt(R.sciEk)}).`);
+    } else {
     if (R.makale < H.makale) add('A', 'no', `Makale şartı için ${fmt(H.makale - R.makale)} puan daha gerekiyor (A bölümünden en az ${H.makale}).`);
     if (R.sci < H.sci) add('A', 'no', `SCIE/SSCI/AHCI araştırma makalesi veya derlemelerden ${fmt(H.sci - R.sci)} puan daha gerekiyor (en az ${H.sci}).`);
     if (!R.primary) add('A', 'no', 'Başlıca yazar olduğunuz en az bir SCIE/SSCI/AHCI makalesi zorunlu (tek yazar, ilk yazar veya danışmanlığını yaptığınız öğrenciyle). İlgili makalede “Başlıca yazarım” kutusunu işaretleyin.');
     if (!R.hasPI) add('B', 'no', 'Proje şartı için en az bir Ar-Ge projesinde yürütücülük zorunlu; patent ve Q1/Q2 makaleler ancak bundan sonra proje şartına sayılır.');
     if (R.proj < R.projNeed) add('B', 'no', `Proje şartı için ${fmt(R.projNeed - R.proj)} puan daha gerekiyor (en az ${R.projNeed}).` +
       (R.hasPI && R.q12Free > 0 ? ' Q1/Q2 makalelerinizde “Ek şartta kullan → Proje şartında” seçerek tamamlayabilirsiniz.' : ''));
-    if (R.bap > H.bapMax) add('B', 'info', `BAP yürütücülüğünden proje şartına en fazla ${H.bapMax} puan sayılır; ${fmt(R.bap)} puanın kalanı yalnızca toplam puana girer.`);
+    }
+    if (!K.yeniden && R.bap > H.bapMax) add('B', 'info', `BAP yürütücülüğünden proje şartına en fazla ${H.bapMax} puan sayılır; ${fmt(R.bap)} puanın kalanı yalnızca toplam puana girer.`);
     for (const s of K.sections) if (s.cap && A.sec[s.id].capped) add(s.id, 'info', `${s.title} bölümünden en fazla ${s.cap} puan sayılır; ham puanınız ${fmt(A.sec[s.id].raw)}.`);
     if (R.out) add('ozet', 'info', `${R.out} faaliyet ${REF} tarihinden (${D.tx}) önce olduğu için hesaba katılmadı.`);
     const amb = state.entries.filter(e => calcEntry(e).amb).length;
@@ -300,7 +308,7 @@
     if (UAK) return calcAllU();
     const sec = {};
     K.sections.forEach(s => { sec[s.id] = { raw: 0, pts: 0, count: 0, capped: false, items: {} }; });
-    const R = { makale: 0, sci: 0, primary: false, pi: 0, bap: 0, hasPI: false, exArt: 0, exPat: 0, out: 0, unset: 0, q12Free: 0, dilArt: 0, dilPat: 0, dilPI: false, dilN: 0 };
+    const R = { makale: 0, sci: 0, primary: false, pi: 0, bap: 0, hasPI: false, exArt: 0, exPat: 0, out: 0, unset: 0, q12Free: 0, dilArt: 0, dilPat: 0, dilPI: false, dilN: 0, sciL: [], nArge: 0, dis: 0, pat: 0 };
     for (const e of state.entries) {
       const it = ITEM[e.c]; if (!it) continue;
       const c = calcEntry(e), S = sec[it.sec];
@@ -313,13 +321,23 @@
       if (it.c === 'A.0') R.unset++;
       S.items[it.c] = (S.items[it.c] || 0) + c.pts;
       if (it.sec === 'A') {
-        if (e.use === 'proje' && it.q12) R.exArt += c.pts;
+        if (it.sci && c.pts > 0) R.sciL.push(c.pts);
+        if (e.use === 'proje' && it.q12 && !K.yeniden) R.exArt += c.pts;
         else { R.makale += c.pts; if (it.sci) R.sci += c.pts; if (it.q12) R.q12Free += c.pts; }
         if (it.sci && e.pr) R.primary = true;
       }
       if (it.pi) { R.hasPI = true; if (it.bap) R.bap += c.pts; else R.pi += c.pts; }
       if (it.reg) R.exPat += c.pts;
+      // yeniden atama şartları: B.1–B.25 Ar-Ge projeleri (B.1–B.23 dış kaynaklı), E1–E9 tescil ve başvurular
+      const bn = /^B\.(\d+)$/.exec(it.c);
+      if (bn && +bn[1] <= 25) { R.nArge++; if (+bn[1] <= 23) R.dis += c.pts; }
+      if (/^E[1-9]$/.test(it.c)) R.pat += c.pts;
     }
+    R.nSci = R.sciL.length; R.sciL.sort((a, b) => a - b);
+    R.ek = r1(R.dis + R.pat);
+    R.sciEk = r1(R.sciL.slice(2).reduce((a, b) => a + b, 0) + R.pat); // makale şartına sayılan iki makalenin dışındakiler
+    R.yMak = R.nSci >= 2 || (R.nSci >= 1 && R.ek >= 10);
+    R.yPro = R.nArge >= 1 || R.sciEk >= 10;
     let total = 0;
     for (const s of K.sections) {
       const S = sec[s.id]; let sum = 0;
@@ -346,6 +364,14 @@
     const projD = `Yürütücülük ${fmt(R.piPts)}` + (R.bap > H.bapMax ? ` (BAP tavanı ${H.bapMax})` : '') +
       (R.hasPI ? ` + Q1/Q2 makale ve tescil ${fmt(R.extra)}` : '');
     const W = bekleme();
+    if (K.yeniden) {
+      const ab = st.abroad;
+      return [
+        { k: 'toplam', t: 'Toplam puan', have: A.total, need: H.toplam, d: 'Tüm bölümlerin toplamı' },
+        { k: 'makale', t: 'Makale çalışması', bool: R.yMak || (!!ab && R.yPro), d: `SCIE/SSCI/AHCI makale: ${R.nSci} (en az ${H.sciAdet}; ya da 1 makale + dış kaynaklı proje / patentten ${H.ekPuan} puan, şu an ${fmt(R.ek)})` + (ab && !R.yMak && R.yPro ? ' — yurt dışı araştırma şartıyla proje şartı yeterli sayıldı' : '') },
+        { k: 'proje', t: 'Proje çalışması', bool: R.yPro || (!!ab && R.yMak), d: `Görev alınan Ar-Ge projesi: ${R.nArge} (en az 1; ya da ek SCI makale / patentten ${H.ekPuan} puan, şu an ${fmt(R.sciEk)})` + (ab && !R.yPro && R.yMak ? ' — yurt dışı araştırma şartıyla makale şartı yeterli sayıldı' : '') },
+      ];
+    }
     return [
       K.docent ? { k: 'uak', t: 'ÜAK doçentlik belgesi', bool: !!st.uakBelge, d: 'Doçent kadrosuna atama için ÜAK doçentlik belgesi gerekir' } : {
         k: 'sure', t: 'Bekleme süresi (5 yıl)', bool: !!W && W.done, na: !W, sure: W,
@@ -485,17 +511,26 @@
       <label class="fld"><span>Yabancı dil puanı (YDS / YÖKDİL ya da eşdeğeri)</span><input type="number" data-set="lang" value="${esc(st.lang)}" placeholder="örn. 72,5" step="0.25" min="0" max="100"></label>
       <p class="hint">2547 sayılı Kanun md. 24: en az 55 puan. Merkezî sınavlarda (YDS, YÖKDİL, KPDS, ÜDS) süre sınırı yoktur; uluslararası sınav belgeleri sınav tarihinden itibaren en çok 5 yıl, TOEFL 2 yıl geçerlidir. ÖSYM’nin “Doktora/Sanatta Yeterlik Merkezi Yabancı Dil Sınavı” puanı doçentlik başvurusunda kullanılamaz.</p>
       <p class="hint">${esc(BASLICA)}</p>`;
-    return sel('kadro', 'Başvurulan kadro', [['prof', 'Profesör — doçentlik sonrası çalışmalar, 300 puan'], ['doc', 'Doçent — doktora sonrası çalışmalar, 250 puan']]) + alan +
+    return sel('kadro', 'Başvurulan kadro', [['prof', 'Profesör — doçentlik sonrası çalışmalar, 300 puan'], ['doc', 'Doçent — doktora sonrası çalışmalar, 250 puan'], ['dry', 'Dr. Öğr. Üyesi yeniden atama — 120 puan']]) + alan +
       (K.sag ? '<p class="hint">Sağlık Bilimleri, EK-1’de Mühendislik ile aynı tabloyu paylaşır. Madde 9: Tıp ve Diş Hekimliği fakültelerinde, ilanda belirtilmek şartıyla, öğretim üyesi eksiği olan anabilim dallarında bu puan şartlarını sağlayan aday yoksa 2547 sayılı Kanun’daki asgari koşullarla atama yapılabilir.</p>' : '') +
-      (K.docent ? dat('phdDate', 'Doktora unvanını aldığınız tarih') : dat('docDate', 'Doçentlik unvanını aldığınız tarih')) +
-      `<p class="hint">${!K.docent && !st.docDate && st.docYear ? `Şu an yalnızca yıl (${esc(st.docYear)}) kayıtlı; tam tarihi girin. ` : ''}Bu tarihten önceki faaliyetler hesaba katılmaz. Karşılaştırma yıl ve aya göre yapılır; unvan tarihiyle aynı aydaki çalışmalar uyarıyla birlikte puana katılır.</p>` +
+      (K.yeniden ? dat('sonAtama', 'Son atama tarihiniz — isteğe bağlı') + '<p class="hint">Girerseniz bu tarihten önceki faaliyetler hesaba katılmaz; boş bırakırsanız tüm kayıtlar puanlanır. Esaslarda yeniden atamada hangi dönemin sayılacağı açıkça yazmaz; biriminizin uygulamasına göre doldurun.</p>' : '') +
+      (K.yeniden ? '' : K.docent ? dat('phdDate', 'Doktora unvanını aldığınız tarih') : dat('docDate', 'Doçentlik unvanını aldığınız tarih')) +
+      (K.yeniden ? '' : `<p class="hint">${!K.docent && !st.docDate && st.docYear ? `Şu an yalnızca yıl (${esc(st.docYear)}) kayıtlı; tam tarihi girin. ` : ''}Bu tarihten önceki faaliyetler hesaba katılmaz. Karşılaştırma yıl ve aya göre yapılır; unvan tarihiyle aynı aydaki çalışmalar uyarıyla birlikte puana katılır.</p>`) +
       (K.docent ? `<label class="chk"><input type="checkbox" data-set="uakBelge" ${st.uakBelge ? 'checked' : ''}><span>ÜAK doçentlik belgem var</span></label><p class="hint">Doçent kadrosuna atama için zorunludur. ÜAK şartlarını soldaki “ÜAK Doçentlik” panelinden hesaplayabilirsiniz.</p>` : '') +
       `<label class="chk"><input type="checkbox" data-set="abroad" ${st.abroad ? 'checked' : ''}><span>Bir önceki atamadan sonra yurt dışı araştırma şartını sağladım (onaylı kurumda en az 89 gün)</span></label>
-      <p class="hint">Sağlanırsa zorunlu proje puanı 30 yerine 20 olur.</p>
+      <p class="hint">${K.yeniden ? 'Sağlanırsa makale ya da proje şartlarından yalnızca biri yeterli sayılır.' : 'Sağlanırsa zorunlu proje puanı 30 yerine 20 olur.'}</p>` + profilHTML() + (K.yeniden ? '<p class="hint">Yabancı dil şartı (Madde 6) atama ve yükselme başvuruları için tanımlıdır; yeniden atamada ayrıca hesaba katılmadı.</p>' : `
       <label class="fld"><span>Yabancı dil puanı</span><input type="number" data-set="lang" value="${esc(st.lang)}" placeholder="örn. 72,5" step="0.25"></label>
       <label class="fld"><span>Yabancı dil şartını nasıl sağlayacaksınız?</span><select data-set="langRoute"${num(st.lang) >= 70 ? ' disabled' : ''}>
         ${[['', num(st.lang) >= 70 ? 'Puanım 70 ve üzeri — ek şart gerekmiyor' : 'Seçin…']].concat(ROUTES).map(([k, t]) => `<option value="${k}"${(num(st.lang) >= 70 ? '' : st.langRoute) === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-      <p class="hint">Puanınız 70 ve üzeriyse ek şart gerekmez. 65–69 arasındaysa Madde 6/b’deki yollardan birini seçin; seçtiğiniz yola göre ilgili kayıtlarda “Ek şartta kullan → Yabancı dil şartında” seçeneği açılır. Ek şarta sayılan çalışma başka hiçbir yerde puanlanmaz.</p>`;
+      <p class="hint">Puanınız 70 ve üzeriyse ek şart gerekmez. 65–69 arasındaysa Madde 6/b’deki yollardan birini seçin; seçtiğiniz yola göre ilgili kayıtlarda “Ek şartta kullan → Yabancı dil şartında” seçeneği açılır. Ek şarta sayılan çalışma başka hiçbir yerde puanlanmaz.</p>`);
+  }
+  // Akademik profil bağlantıları: puan çizelgesinin başlığında yer alır
+  function profilHTML() {
+    const st = state.settings, f = (k, l, ph) => `<label class="fld"><span>${l}</span><input type="text" data-set="${k}" value="${esc(st[k] || '')}" placeholder="${ph}"></label>`;
+    const lk = [st.orcid && ['ORCID', /^https?:/.test(st.orcid) ? st.orcid : 'https://orcid.org/' + st.orcid], st.scholar && ['Google Scholar', st.scholar], st.avesis && ['AVESİS', st.avesis]]
+      .filter(x => x && /^https?:\/\//.test(x[1]));
+    return f('orcid', 'ORCID numarası', '0000-0000-0000-0000') + f('scholar', 'Google Scholar profil adresi', 'https://scholar.google.com/citations?user=…') + f('avesis', 'AVESİS profil adresi', 'https://avesis.atauni.edu.tr/…') +
+      `<p class="hint">Bu adresler puan çizelgesinin başlığına yazılır. Yayınlar ORCID üzerinden “Makale aktar” ekranından alınır; atıf sayısı ve h-indeksi Web of Science, Google Scholar ve AVESİS’ten elle girilir.${lk.length ? ' Aç: ' + lk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join(' · ') : ''}</p>`;
   }
   function notesHTML() {
     if (UAK) return `
@@ -508,10 +543,11 @@
     return `
       <li>Çok yazarlı çalışmalarda puan Tablo 1’e göre paylaştırılır: (1,4 × Puan) / yazar sayısı + Puan × (1. isim 0,20 · 2. isim 0,10 · 3. isim 0,05 · sonrası 0). Sorumlu yazar 1. isim sayılır.</li>
       <li>İş birliği ve açık erişim ekleri (%30, en az 3 – en çok 6) ile MEP eki (%MEP×10, en az 3 – en çok 20) yazar payından sonraki puana eklenir; her çalışma bir ondalığa yuvarlanır.</li>
-      <li>“Makale çalışması ${H.makale} puan” A bölümünün toplamı olarak, bunun ${H.sci} puanı A.1–A.4 (SCIE/SSCI/AHCI) makalelerinden aranır.</li>
+      ${K.yeniden ? `<li>Dr. Öğr. Üyesi yeniden atanma (EK-1): toplam ${H.toplam} puan. Makale şartı en az iki SCIE/SSCI/AHCI tam metin araştırma makalesi veya derleme; ya da bir makaleyle birlikte dış kaynaklı (BAP hariç) Ar-Ge projesi görevi ve patent / faydalı model / tasarım (tescil ya da başvuru) çalışmalarından toplam 10 puan. Proje şartı bir Ar-Ge projesinde (B.1–B.25) görev almış olmak; ya da makale şartına ek SCI makaleler ve patent çalışmalarından toplam 10 puan.</li>
+      <li>“Makale şartına ek” makaleler, en düşük puanlı iki SCI makale makale şartına ayrılarak hesaplanır. Bir önceki atamadan sonra yurt dışı araştırma şartı sağlanmışsa iki şarttan biri yeterlidir. Kurumsal faaliyetlerden en fazla 50 puan sayılır.</li>` : `<li>“Makale çalışması ${H.makale} puan” A bölümünün toplamı olarak, bunun ${H.sci} puanı A.1–A.4 (SCIE/SSCI/AHCI) makalelerinden aranır.</li>
       <li>Proje şartında BAP yürütücülüğünden en fazla 20 puan sayılır. Yürütücülüğünüz varsa tescilli patent/faydalı model/tasarım otomatik, Q1/Q2 makaleler ise sizin işaretlemenizle proje şartına sayılır; işaretlenen makale makale şartından düşülür (her çalışma tek yerde kullanılır) ama toplam puanda kalır.</li>
       <li>Mühendislik ve Sağlık Bilimleri temel alanları EK-1’de aynı tabloya bağlıdır: Doçent kadrosu için toplam 250, makale 55; Profesör kadrosu için toplam 300, makale 60 puan aranır. Doçent kadrosunda doktora mezuniyet tarihinden, Profesör kadrosunda doçentlik unvan tarihinden sonraki çalışmalar puanlanır.</li>
-      <li>Esasların Doçent ve Profesör kadroları için yürürlük tarihi 1 Temmuz 2027’dir; şartları sağlayanlar daha önce de bu esaslara göre başvurabilir.</li>`;
+      <li>Esasların Doçent ve Profesör kadroları için yürürlük tarihi 1 Temmuz 2027’dir; şartları sağlayanlar daha önce de bu esaslara göre başvurabilir.</li>`}`;
   }
 
   /* ---------- kayıt ekleme ---------- */
@@ -592,6 +628,7 @@
       }
     }
     if (UAK) h += `<div class="grp">Başvuru</div><button class="nav${v === 'dosya' ? ' on' : ''}" data-view="dosya"><span class="k">▤</span><span class="nm">Dosya hazırlama</span></button>`;
+    else h += `<div class="grp">Çıktı</div><button class="nav${v === 'cizelge' ? ' on' : ''}" data-view="cizelge"><span class="k">▦</span><span class="nm">Puan çizelgesi</span></button>`;
     $('#side').innerHTML = h + `</nav><div class="side-foot"><button class="nav pdf" data-act="pdf" title="${esc(K.belge)}"><span class="k">PDF</span><span class="nm">${esc(K.pdfAd)}</span></button><small>Alt + ↑ / ↓ ile bölüm değiştirin</small></div>`;
   }
 
@@ -613,7 +650,7 @@
       `<div class="tb-num"><b>${fmt(A.total)}</b><span>/ ${H.toplam} puan</span></div>` +
       `<div class="tb-bar"><div class="bar"><i style="width:${pct}%"></i></div>` +
       `<span>${left > 0 ? `Kalan <b>${fmt(left)}</b> puan` : 'Toplam puan şartı tamam'}</span></div>` +
-      `<div class="chips">${UAK ? chip('Unvan sonrası', A.post, H.sonra) + chip('Ulusl. makale', R.m1, H.m1) + chip('Atıf', R.atif, H.atif) + chip('Toplantı', R.top, H.toplanti) : chip('Makale', R.makale, H.makale) + chip('SCI', R.sci, H.sci) + chip('Proje', R.proj, R.projNeed) + sureChip()}</div>`;
+      `<div class="chips">${UAK ? chip('Unvan sonrası', A.post, H.sonra) + chip('Ulusl. makale', R.m1, H.m1) + chip('Atıf', R.atif, H.atif) + chip('Toplantı', R.top, H.toplanti) : K.yeniden ? `<span class="chip${R.yMak ? ' ok' : ''}"><i></i>SCI makale <b>${R.nSci}</b>/${H.sciAdet}</span><span class="chip${R.yPro ? ' ok' : ''}"><i></i>Ar-Ge projesi <b>${R.nArge}</b>/1</span>` : chip('Makale', R.makale, H.makale) + chip('SCI', R.sci, H.sci) + chip('Proje', R.proj, R.projNeed) + sureChip()}</div>`;
   }
 
   /* ---------- özet ---------- */
@@ -757,7 +794,7 @@
     }
     if (!UAK && (it.q12 || canDil(it))) {
       flags += `<label class="chk use" title="Proje şartında: yürütücülüğü tamamlayan Q1/Q2 makale olarak sayılır, makale şartından düşülür. Yabancı dil şartında: Madde 6/b ek şartına sayılır, başka hiçbir yerde puanlanmaz."><span>Ek şartta kullan</span><select data-f="use">` +
-        `<option value="">Hayır</option>${it.q12 ? `<option value="proje"${e.use === 'proje' ? ' selected' : ''}>Proje şartında</option>` : ''}` +
+        `<option value="">Hayır</option>${it.q12 && !K.yeniden ? `<option value="proje"${e.use === 'proje' ? ' selected' : ''}>Proje şartında</option>` : ''}` +
         `${canDil(it) ? `<option value="dil"${e.use === 'dil' ? ' selected' : ''}>Yabancı dil şartında</option>` : ''}</select></label>`;
     }
     if (flags) h += `<div class="e-flags">${flags}</div>`;
@@ -787,12 +824,14 @@
       `<div class="pager">${prev ? `<button class="btn" data-view="${prev}">← ${nm(prev)}</button>` : '<span></span>'}${next ? `<button class="btn" data-view="${next}">${nm(next)} →</button>` : `<button class="btn pri" data-view="ozet">Özete dön</button>`}</div></div></div>`;
     $('#main').innerHTML = h;
   }
-  const ORDER = USER ? ['ozet', 'aktar', ...K.sections.map(s => s.id), ...(UAK ? ['dosya'] : [])] : ['kisi'];
+  const ORDER = USER ? ['ozet', 'aktar', ...K.sections.map(s => s.id), ...(UAK ? ['dosya'] : ['cizelge'])] : ['kisi'];
   const secTodo = (A, id) => { const l = todos(A).filter(t => t.sec === id); return (id === 'B' && !UAK ? projBox(A) : '') + (l.length ? todoHTML(l) : ''); };
   // EK-1 dipnotu (*): 30 puanın en fazla 20'si BAP yürütücülüğünden; yurt dışı araştırma şartı sağlanmışsa zorunlu puan 20
   function projBox(A) {
-    const R = A.R, ab = state.settings.abroad, ok = R.proj >= R.projNeed && R.hasPI, bapSay = Math.min(H.bapMax, R.bap);
+    const R = A.R, ab = state.settings.abroad, ok = K.yeniden ? R.yPro : R.proj >= R.projNeed && R.hasPI, bapSay = Math.min(H.bapMax, R.bap);
     const row = (t, v, n) => `<div class="pb-r"><span>${t}</span><b>${v}</b>${n ? `<small>${n}</small>` : ''}</div>`;
+    if (K.yeniden) return `<div class="pbox ${ok ? 'ok' : 'no'}"><div class="pb-h"><b>Proje şartı</b><span>${ok ? 'Sağlandı' : 'Eksik'}</span><small>Bir Ar-Ge projesinde görev almış olmak; ya da ek SCI makale / patentten ${H.ekPuan} puan</small></div>` +
+      row('Görev alınan Ar-Ge projesi (B.1–B.25)', R.nArge, '') + row('Ek SCI makale ve patent puanı', fmt(R.sciEk), `en düşük puanlı iki SCI makale makale şartına ayrıldı`) + '</div>';
     return `<div class="pbox ${ok ? 'ok' : 'no'}"><div class="pb-h"><b>Proje şartı</b><span>${fmt(R.proj)} / ${R.projNeed}</span>` +
       `<small>${ab ? `Yurt dışı araştırma şartı sağlandı: zorunlu puan ${H.proje} yerine ${H.projeYurtDisi}` : `Zorunlu puan ${H.proje}; yurt dışı araştırma şartını sağladıysanız Özet’te işaretleyin, ${H.projeYurtDisi} olur`}</small></div>` +
       row('BAP yürütücülüğü', fmt(bapSay), R.bap > H.bapMax ? `${fmt(R.bap)} puanın yalnızca ${H.bapMax} puanı sayıldı (tavan)` : `en fazla ${H.bapMax} puan sayılır`) +
@@ -1018,7 +1057,7 @@
   /* ---------- kullanıcılar ---------- */
   views.kisi = el => {
     const card = u => {
-      const on = USER && u.id === USER.id, kd = u.ata.settings.kadro === 'doc' ? 'Doçent' : 'Profesör', al = x => x.settings.alan === 'sag' ? 'Sağlık Bilimleri' : 'Mühendislik';
+      const on = USER && u.id === USER.id, kd = u.ata.settings.kadro === 'doc' ? 'Doçent' : u.ata.settings.kadro === 'dry' ? 'Dr. Öğr. Üyesi yeniden atama' : 'Profesör', al = x => x.settings.alan === 'sag' ? 'Sağlık Bilimleri' : 'Mühendislik';
       return `<div class="ucard${on ? ' on' : ''}"><div class="av">${esc((u.name.trim()[0] || '?').toLocaleUpperCase('tr'))}</div>
         <div class="uinfo"><input type="text" value="${esc(u.name)}" data-uname="${u.id}" aria-label="Kullanıcı adı" title="Adı değiştirmek için yazın">
         <small>Atatürk Üni. · ${kd} · ${al(u.ata)}: <b>${u.ata.entries.length}</b> kayıt${u.ata.settings.kadro === 'doc' ? ` &nbsp;|&nbsp; ÜAK Doçentlik · ${al(u.uak)}: <b>${u.uak.entries.length}</b> kayıt` : ''}</small></div>
@@ -1029,7 +1068,7 @@
       <section class="card"><h2>${store.users.length ? 'Kayıtlı kullanıcılar' : 'Hoş geldiniz'}</h2>
       ${store.users.length ? `<div class="ulist">${store.users.map(card).join('')}</div>` : '<p class="empty">Henüz kullanıcı yok. Adınızı yazıp ekleyerek başlayın.</p>'}
       <form class="uadd" data-uform><label class="fld grow"><span>Yeni kullanıcı</span><input type="text" name="ad" placeholder="Ad Soyad" maxlength="60" required></label>
-      <label class="fld"><span>Ne hesaplanacak?</span><select name="hedef"><option value="uak">Doçentlik — ÜAK başvurusu ve Atatürk Üni. Doçent kadrosu</option><option value="prof">Profesörlük — Atatürk Üni. Profesör kadrosu</option></select></label>
+      <label class="fld"><span>Ne hesaplanacak?</span><select name="hedef"><option value="uak">Doçentlik — ÜAK başvurusu ve Atatürk Üni. Doçent kadrosu</option><option value="prof">Profesörlük — Atatürk Üni. Profesör kadrosu</option><option value="dry">Dr. Öğr. Üyesi yeniden atama — Atatürk Üni.</option></select></label>
       <label class="fld"><span>Temel alan</span><select name="alan"><option value="muh">Mühendislik</option><option value="sag">Sağlık Bilimleri</option></select></label>
       ${onayHTML()}
       <button class="btn pri" type="submit">Onaylıyorum, kullanıcıyı ekle</button></form>
@@ -1058,7 +1097,7 @@
     if (USER) save();
     const u = newUser(ad), doc = f.hedef.value === 'uak';
     u.panel = doc ? 'uak' : 'ata'; onayla(u);
-    u.ata.settings.alan = u.uak.settings.alan = f.alan.value; u.ata.settings.kadro = doc ? 'doc' : 'prof';
+    u.ata.settings.alan = u.uak.settings.alan = f.alan.value; u.ata.settings.kadro = doc ? 'doc' : f.hedef.value === 'dry' ? 'dry' : 'prof';
     store.users.push(u); store.active = u.id; reload();
   });
   document.addEventListener('change', ev => {
@@ -1125,7 +1164,7 @@
 
   window.APP = {
     K, UAK, USER, ADAY, ITEM, SEC, views, esc, fmt, num, toast, doc, when, tarih, render, go, save, newEntry, addEntries,
-    fileIdx, idbGet, filesHTML, dosyaKey, fsize, fold, today, calcAll, calcEntry, requirements, reqOk,
+    fileIdx, idbGet, filesHTML, dosyaKey, fsize, fold, today, calcAll, calcEntry, requirements, reqOk, GROUPS, POS, r1, fmtP,
     get state() { return state; },
   };
   document.addEventListener('DOMContentLoaded', () => {

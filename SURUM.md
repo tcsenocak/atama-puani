@@ -8,6 +8,9 @@ Esra Hanım'ın Hayrına Geliştirilip Tüm İnsanlığın Kullanımına Açılm
 
 ## Bu sürümde
 
+- Atatürk Üniversitesi panelinde yeni kadro: **Dr. Öğr. Üyesi yeniden atama** (toplam 120 puan; makale ve proje şartları EK-1'e göre).
+- **Puan çizelgesi**: kayıtlar madde madde, yazar sayısı ve sıraya göre hesabıyla dökülür; Word (.docx) olarak indirilir.
+- Başvuru bilgilerine ORCID, Google Scholar ve AVESİS profil adresleri eklendi; çizelgenin başlığına yazılır.
 - Zip paketleri yerine kurulum dosyaları (Windows Setup, macOS DMG).
 - ÜAK dosya hazırlama: eser başına künyeli tek PDF, zip çıktısı, otomatik atıf çizelgesi.
 - ÜAK paneli yalnızca doçent adaylarında; KVKK aydınlatma metni ve sorumluluk reddi onayı.
