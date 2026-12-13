@@ -25,7 +25,7 @@ jobs:
         run: npx electron-builder --win --publish never
       - name: macOS kurulum dosyaları
         if: runner.os == 'macOS'
-        run: npx electron-builder --mac --publish never
+        run: npx electron-builder --mac dmg --arm64 --publish never && npx electron-builder --mac dmg --x64 --publish never
       - name: Tek dosyalık sürüm
         if: runner.os == 'Windows'
         shell: bash
