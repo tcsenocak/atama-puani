@@ -1,7 +1,7 @@
 {
   "name": "atama-puani",
   "productName": "Atama Puanı",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Atatürk Üniversitesi atama puanı ve ÜAK doçentlik puanı hesaplayıcı",
   "main": "main.js",
   "private": true,
